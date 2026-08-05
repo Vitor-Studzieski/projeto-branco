@@ -9,14 +9,7 @@
     "backend": {
       "root": "backend/",
       "entrypoint": "src/index.py",
-      "framework": "fastapi",
-      "excludeFiles": [
-        "tests/**",
-        ".venv/**",
-        "**/__pycache__/**",
-        "**/*.pyc",
-        "fixtures/**"
-      ]
+      "framework": "fastapi"
     }
   },
   "rewrites": [
