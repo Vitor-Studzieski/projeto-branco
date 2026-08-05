@@ -1,0 +1,70 @@
+# Controle de Embalagens — Frontend
+
+Frontend responsivo do Controle de Embalagens da Rotisseria, desenvolvido com
+Next.js App Router, React e TypeScript, publicado na Vercel.
+
+## Estrutura
+
+```text
+frontend/
+├── src/
+│   ├── app/                    # rotas e layout do App Router
+│   ├── components/             # componentes compartilhados
+│   ├── features/dashboard/     # módulo da visão geral atual
+│   ├── integrations/           # integrações externas
+│   ├── hooks/ contexts/         # extensões previstas
+│   ├── services/ types/ utils/ # serviços e código compartilhado
+│   ├── assets/                 # recursos específicos quando necessários
+│   └── styles/                 # estilos globais
+├── public/                     # arquivos públicos
+├── tests/                      # integração e legado
+├── legacy/d1-starter/          # artefatos antigos isolados, sem uso no MVP
+├── next.config.ts              # configuração do Next.js
+└── vercel.json                 # configuração opcional do projeto Vercel
+```
+
+## Executar localmente
+
+```bash
+npm install
+npm run dev
+```
+
+O frontend fica disponível em <http://localhost:3000>. Em produção, a API
+Python/FastAPI será uma Vercel Function no projeto Vercel do backend.
+
+## Variáveis de ambiente
+
+Copie `.env.example` para `.env.local` e preencha:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_API_URL`
+
+A service role do Supabase nunca deve chegar ao frontend.
+
+Com o backend configurado, a rota pública `/setup` permite criar o primeiro
+gerente pelo sistema. O token informado nessa tela é enviado somente para a API
+como `X-Initial-Setup-Token`; ele não é armazenado nem configurado como
+variável `NEXT_PUBLIC_*`. O backend é quem grava Auth e perfil no Supabase
+Cloud.
+
+## Comandos
+
+| Comando | Finalidade |
+|---|---|
+| `npm run dev` | desenvolvimento com Next.js |
+| `npm run lint` | lint do frontend |
+| `npm run build` | build do Next.js para Vercel |
+| `npm test` | build e teste de renderização HTML |
+| `npm run start` | iniciar a saída construída |
+
+## Estado atual
+
+`src/features/dashboard/dashboard-page.tsx` contém a visão geral com autenticação
+Supabase, catálogo da loja e criação de solicitações pela API FastAPI. A tela de
+login está em `src/features/auth/login-page.tsx`; o `src/proxy.ts` protege as
+rotas e mantém os cookies da sessão atualizados.
+
+Os artefatos em `legacy/d1-starter/` foram isolados do código ativo e não
+participam do deploy Vercel.
