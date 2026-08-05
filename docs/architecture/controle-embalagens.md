@@ -6,7 +6,7 @@
 **Data:** 04/08/2026  
 **Escopo atual:** Loja 1 — cozinha/rotisseria, gestor/comprador e time de recebimento  
 
-> **Decisões de implementação:** frontend Next.js, API Python independente e Supabase como plataforma de PostgreSQL, Auth e Storage. O estoque será mantido por movimentações imutáveis em **unidades**; caixas são apenas a forma de compra. Previsões do MVP serão calculadas no backend Python.
+> **Decisões de implementação:** frontend Next.js, API Python/FastAPI integrada no mesmo projeto de aplicação e Supabase como plataforma de PostgreSQL, Auth e Storage. O estoque será mantido por movimentações imutáveis em **unidades**; caixas são apenas a forma de compra. Previsões do MVP serão calculadas no backend Python.
 
 ---
 
@@ -356,7 +356,7 @@ flowchart TD
 | Autenticação | Supabase Auth | Login, sessão, refresh token e recuperação futura sem implementar credenciais próprias |
 | Processamento preditivo | Python no backend | Média móvel ponderada, suficiente para o MVP e simples de auditar |
 | Tarefas agendadas | Cron do ambiente acionando comando Python interno | Atualização diária de previsões e alertas |
-| Deploy | Frontend Next.js e API FastAPI como dois projetos Vercel; Supabase gerencia banco/Auth/Storage | Cada componente escala dentro da Vercel e usa secrets separados |
+| Deploy | Um projeto Vercel Services com serviços Next.js e FastAPI; Supabase gerencia banco/Auth/Storage | Um domínio e uma publicação para a aplicação inteira, com secrets de servidor protegidos |
 | Observabilidade | Logs estruturados | Sentry permanece como possibilidade futura, ainda não configurada |
 
 ### Convenções obrigatórias
@@ -492,9 +492,9 @@ Os casos de uso e as políticas RLS verificam `user_store_roles` e restringem to
 ### Execução da aplicação
 
 Durante o desenvolvimento, frontend e API podem ser executados com Node.js e
-Python. Em produção, ambos são publicados na Vercel e o MVP usa exclusivamente
-o Supabase Cloud para banco/Auth/Storage; portanto não exige Docker, Supabase
-CLI ou um computador ligado em tempo integral.
+Python. Em produção, ambos são serviços do mesmo projeto Vercel Services e o
+MVP usa exclusivamente o Supabase Cloud para banco/Auth/Storage; portanto não
+exige Docker, Supabase CLI ou um computador ligado em tempo integral.
 
 1. Copiar os `.env.example` para `.env.local` no frontend e `.env` no backend.
 2. Preencher as variáveis do projeto Supabase de desenvolvimento.
@@ -502,7 +502,7 @@ CLI ou um computador ligado em tempo integral.
    necessário para desenvolvimento.
 4. Subir o frontend com `npm run dev`, se necessário para desenvolvimento.
 5. Aplicar as migrations no SQL Editor do projeto Supabase Cloud.
-6. Para produção, configurar os dois projetos Vercel conforme
+6. Para produção, configurar o único projeto Vercel Services conforme
    `docs/deployment/README.md`.
 
 O ambiente de produção usa um projeto Supabase separado e não compartilha chaves,
@@ -513,8 +513,8 @@ Supabase Cloud.
 
 | Serviço | Variáveis obrigatórias |
 |---|---|
-| API na Vercel | `APP_ENV`, `API_PUBLIC_URL`, `FRONTEND_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `INITIAL_SETUP_TOKEN` |
-| Frontend | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL` |
+| Projeto Vercel — serviço backend | `APP_ENV`, `API_PUBLIC_URL`, `FRONTEND_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `INITIAL_SETUP_TOKEN` |
+| Projeto Vercel — serviço frontend | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL=/api` |
 | Supabase Cloud | URL, publishable key e service role configuradas no ambiente correto; nunca versionar chaves |
 
 Chaves Supabase privadas, DSNs e tokens reais nunca entram no repositório. `.env.example` contém apenas nomes e valores de exemplo. Em homologação e produção, as chaves são configuradas no provedor de deploy; a `SUPABASE_SERVICE_ROLE_KEY` nunca recebe prefixo `NEXT_PUBLIC_`.
@@ -601,7 +601,7 @@ frontend/
 ├── public/
 ├── tests/
 ├── legacy/d1-starter/     # artefatos opcionais preservados
-└── next.config.ts vercel.json # configuração de deploy na Vercel
+└── next.config.ts
 
 backend/
 ├── src/
@@ -615,6 +615,8 @@ backend/
 ├── tests/unit/ integration/ fixtures/
 ├── pyproject.toml
 └── .env.example
+
+vercel.json                  # serviços frontend/backend e roteamento compartilhado
 
 supabase/
 ├── migrations/ policies/ functions/ seed/

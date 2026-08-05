@@ -19,8 +19,7 @@ frontend/
 ├── public/                     # arquivos públicos
 ├── tests/                      # integração e legado
 ├── legacy/d1-starter/          # artefatos antigos isolados, sem uso no MVP
-├── next.config.ts              # configuração do Next.js
-└── vercel.json                 # configuração opcional do projeto Vercel
+└── next.config.ts              # configuração do Next.js
 ```
 
 ## Executar localmente
@@ -31,7 +30,8 @@ npm run dev
 ```
 
 O frontend fica disponível em <http://localhost:3000>. Em produção, a API
-Python/FastAPI será uma Vercel Function no projeto Vercel do backend.
+Python/FastAPI será o serviço `backend` no mesmo projeto Vercel Services. O
+frontend chama a API pelo caminho relativo `/api` no domínio compartilhado.
 
 ## Variáveis de ambiente
 
@@ -39,7 +39,8 @@ Copie `.env.example` para `.env.local` e preencha:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `NEXT_PUBLIC_API_URL`
+- `NEXT_PUBLIC_API_URL` — use `http://localhost:8000/api` no desenvolvimento
+  separado ou `/api` no projeto Vercel Services
 
 A service role do Supabase nunca deve chegar ao frontend.
 

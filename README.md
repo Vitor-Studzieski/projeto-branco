@@ -34,12 +34,14 @@ Supabase PostgreSQL/Auth/Storage.
 │   ├── setup/
 │   └── deployment/
 ├── scripts/                    # automações compartilhadas
+├── vercel.json                 # projeto Vercel único e serviços internos
 └── .gitignore
 ```
 
 O código da aplicação e as rotas do App Router ficam dentro de `frontend/src/`.
-O frontend e a API são publicados como projetos Vercel separados, usando o
-mesmo Supabase Cloud.
+Frontend e API são serviços do mesmo projeto Vercel, usando um domínio único e
+o mesmo Supabase Cloud. O roteamento envia `/api/*` para o FastAPI e as demais
+rotas para o Next.js.
 
 ## Requisitos
 
@@ -105,9 +107,9 @@ As alterações do banco são migrations SQL em `supabase/migrations/`, aplicada
 no projeto Supabase Cloud pelo SQL Editor. O Supabase Cloud mantém o serviço em
 produção; não é necessário manter Docker ou um computador local ligado 24 horas.
 
-O frontend Next.js e a API Python/FastAPI serão publicados na Vercel. A API
-será executada como uma Vercel Function Python, conectada ao mesmo projeto
-Supabase Cloud; não haverá servidor separado.
+O frontend Next.js e a API Python/FastAPI serão publicados juntos em um único
+projeto Vercel Services. A API será executada como uma Vercel Function Python,
+conectada ao mesmo projeto Supabase Cloud; não haverá servidor separado.
 
 ## Documentação
 

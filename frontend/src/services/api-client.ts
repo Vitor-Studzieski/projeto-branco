@@ -17,10 +17,7 @@ export class ApiError extends Error {
 }
 
 function getApiUrl() {
-  const value = process.env.NEXT_PUBLIC_API_URL;
-  if (!value) {
-    throw new Error("NEXT_PUBLIC_API_URL não está configurada no frontend.");
-  }
+  const value = process.env.NEXT_PUBLIC_API_URL ?? "/api";
   return value.replace(/\/$/, "");
 }
 
@@ -59,11 +56,11 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function listRequisitions(storeId?: string) {
   const query = storeId ? `?store_id=${encodeURIComponent(storeId)}` : "";
-  return apiFetch<RequisitionRead[]>(`/api/v1/requisitions${query}`);
+  return apiFetch<RequisitionRead[]>(`/v1/requisitions${query}`);
 }
 
 export function createRequisition(payload: RequisitionCreate) {
-  return apiFetch<RequisitionRead>("/api/v1/requisitions", {
+  return apiFetch<RequisitionRead>("/v1/requisitions", {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -72,7 +69,7 @@ export function createRequisition(payload: RequisitionCreate) {
 export async function bootstrapFirstManager(
   payload: BootstrapFirstManager,
 ): Promise<BootstrapResult> {
-  const response = await fetch(`${getApiUrl()}/api/v1/onboarding/bootstrap`, {
+  const response = await fetch(`${getApiUrl()}/v1/onboarding/bootstrap`, {
     method: "POST",
     headers: {
       Accept: "application/json",

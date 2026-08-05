@@ -21,7 +21,6 @@ backend/
 ├── tests/unit/
 ├── tests/integration/
 ├── tests/fixtures/
-├── vercel.json            # configuração do projeto Vercel
 └── pyproject.toml
 ```
 
@@ -68,10 +67,15 @@ para fazer o vínculo.
 
 ## Deploy na Vercel
 
-Configure o diretório raiz do projeto Vercel como `backend/`. A Vercel detecta
-`src/index.py` e publica a instância FastAPI como uma Function Python. Configure
-no ambiente Production os secrets `SUPABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY`, `FRONTEND_ORIGIN` e `INITIAL_SETUP_TOKEN`.
+O backend é o serviço `backend` do projeto Vercel Services definido no
+`vercel.json` da raiz do repositório. A configuração usa `backend/` como raiz,
+detecta `src/index.py` e publica a instância FastAPI como uma Function Python.
+O frontend e a API compartilham o mesmo domínio; as rotas da API continuam em
+`/api/v1`.
+
+No ambiente Production, configure os secrets `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `FRONTEND_ORIGIN` e `INITIAL_SETUP_TOKEN` no
+projeto Vercel. Nunca coloque esses valores em `NEXT_PUBLIC_*`.
 
 ## Estado atual
 

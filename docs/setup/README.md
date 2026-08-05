@@ -30,7 +30,7 @@ Frontend mínimo:
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
-NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
 ```
 
 `SUPABASE_SERVICE_ROLE_KEY` não pode começar com `NEXT_PUBLIC_`, não deve ser
@@ -47,10 +47,11 @@ pode permanecer vazio enquanto observabilidade não estiver habilitada.
 3. Execute o conteúdo de
    `supabase/migrations/20260805003941_initial_schema.sql`.
 4. Confirme as tabelas, grants e policies no Dashboard.
-5. No projeto Vercel do backend, configure `INITIAL_SETUP_TOKEN` como secret.
-6. No projeto Vercel do frontend, configure `NEXT_PUBLIC_API_URL` com a URL
-   pública do projeto Vercel do backend.
-7. Abra `/setup` no frontend e crie o primeiro gerente pelo formulário do
+5. No único projeto Vercel Services, configure `INITIAL_SETUP_TOKEN` como
+   secret do ambiente do backend.
+6. No único projeto Vercel Services, configure `NEXT_PUBLIC_API_URL=/api` e
+   `INITIAL_SETUP_TOKEN` nos ambientes corretos.
+7. Abra `/setup` pelo domínio único e crie o primeiro gerente pelo formulário do
    sistema. O backend criará o usuário no Supabase Auth e todos os vínculos
    necessários no banco Cloud.
 
