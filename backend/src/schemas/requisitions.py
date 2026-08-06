@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
 
 
 class RequisitionPriority(str, Enum):
@@ -49,6 +49,23 @@ class RequisitionItemRead(BaseModel):
     product_id: UUID
     requested_units: PositiveInt
     notes: Optional[str] = None
+    product_name: Optional[str] = None
+    product_sku: Optional[str] = None
+
+
+class ManagerDecisionItemCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    requisition_item_id: UUID
+    approved_units: NonNegativeInt
+    rejection_reason: Optional[str] = Field(default=None, max_length=1000)
+
+
+class ManagerDecisionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    justification: Optional[str] = Field(default=None, max_length=2000)
+    items: list[ManagerDecisionItemCreate] = Field(min_length=1, max_length=100)
 
 
 class RequisitionRead(BaseModel):

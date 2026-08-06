@@ -11,9 +11,10 @@ API está disponível em `/api/v1`.
 | `POST` | `/api/v1/onboarding/bootstrap` | Criar o primeiro gerente, loja e vínculos no Supabase Cloud | Token inicial do servidor |
 | `GET` | `/api/v1/products?store_id={id}` | Listar produtos ativos da loja | Bearer token |
 | `POST` | `/api/v1/products` | Cadastrar produto no catálogo | Bearer token de gestor |
-| `GET` | `/api/v1/requisitions` | Listar solicitações criadas pelo usuário | Bearer token |
+| `GET` | `/api/v1/requisitions` | Listar solicitações visíveis conforme o perfil e a loja | Bearer token |
 | `POST` | `/api/v1/requisitions` | Criar solicitação com itens | Bearer token |
 | `POST` | `/api/v1/requisitions/{id}/send` | Enviar um rascunho para análise | Bearer token |
+| `POST` | `/api/v1/requisitions/{id}/decision` | Aprovar, aprovar parcialmente ou rejeitar | Bearer token de gestor |
 
 O onboarding inicial é chamado pela tela `/setup`. Ele exige o header
 `X-Initial-Setup-Token`, comparado no backend com `INITIAL_SETUP_TOKEN`, e só
@@ -47,6 +48,11 @@ O catálogo usa o backend para preservar autorização de negócio. Qualquer
 usuário membro pode consultar os produtos ativos da própria loja; somente o
 papel `manager` pode cadastrar novos produtos. O SKU é normalizado em letras
 maiúsculas e não pode se repetir na mesma loja.
+
+O endpoint de decisão exige todos os itens da solicitação. A API calcula o
+status final (`approved`, `partially_approved` ou `rejected`) e a RPC
+`public.decide_requisition` grava a decisão, seus itens e a transição da
+solicitação em uma única operação transacional.
 
 ## Segurança
 

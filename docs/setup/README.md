@@ -46,12 +46,14 @@ pode permanecer vazio enquanto observabilidade não estiver habilitada.
 2. Acesse **SQL Editor**.
 3. Execute o conteúdo de
    `supabase/migrations/20260805003941_initial_schema.sql`.
-4. Confirme as tabelas, grants e policies no Dashboard.
-5. No único projeto Vercel Services, configure `INITIAL_SETUP_TOKEN` como
+4. Execute também o conteúdo de
+   `supabase/migrations/20260806120000_manager_decisions.sql`.
+5. Confirme as tabelas, grants, policies e a função de decisão no Dashboard.
+6. No único projeto Vercel Services, configure `INITIAL_SETUP_TOKEN` como
    secret do ambiente do backend.
-6. No único projeto Vercel Services, configure `NEXT_PUBLIC_API_URL=/api` e
+7. No único projeto Vercel Services, configure `NEXT_PUBLIC_API_URL=/api` e
    `INITIAL_SETUP_TOKEN` nos ambientes corretos.
-7. Abra `/setup` pelo domínio único e crie o primeiro gerente pelo formulário do
+8. Abra `/setup` pelo domínio único e crie o primeiro gerente pelo formulário do
    sistema. O backend criará o usuário no Supabase Auth e todos os vínculos
    necessários no banco Cloud.
 

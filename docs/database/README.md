@@ -7,6 +7,12 @@ Migrations SQL, policies RLS, functions e seeds do Supabase ficam em
 supabase/migrations/20260805003941_initial_schema.sql
 ```
 
+A migration complementar da decisão do gestor está em:
+
+```text
+supabase/migrations/20260806120000_manager_decisions.sql
+```
+
 Ela é a fonte de verdade do schema inicial do MVP. O modelo cobre:
 
 - identidade e autorização por loja: `users`, `roles`, `stores` e
@@ -33,9 +39,10 @@ Ela é a fonte de verdade do schema inicial do MVP. O modelo cobre:
 
 ## Aplicação no Supabase Cloud
 
-O banco é executado exclusivamente no Supabase Cloud. Para aplicar a migration,
-abra o **SQL Editor** do projeto, cole o conteúdo de
-`supabase/migrations/20260805003941_initial_schema.sql` e execute a query.
+O banco é executado exclusivamente no Supabase Cloud. Para aplicar as
+migrations, abra o **SQL Editor** do projeto e execute os arquivos em ordem:
+primeiro `20260805003941_initial_schema.sql`, depois
+`20260806120000_manager_decisions.sql`.
 
 Não usamos Supabase CLI, Docker, banco local ou `supabase link` neste projeto.
 

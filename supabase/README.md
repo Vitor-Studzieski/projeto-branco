@@ -14,7 +14,9 @@ supabase/
 ## Migration inicial
 
 O schema inicial está em
-`supabase/migrations/20260805003941_initial_schema.sql`. Ele cria:
+`supabase/migrations/20260805003941_initial_schema.sql`. A decisão transacional
+do gestor foi adicionada em
+`supabase/migrations/20260806120000_manager_decisions.sql`. O conjunto cria:
 
 - autenticação de aplicação (`users`, `roles`, `stores`, `user_store_roles`);
 - produtos, fornecedores e opções de embalagem;
@@ -39,10 +41,11 @@ Para aplicar uma migration:
 
 1. Abra o projeto no Supabase Dashboard.
 2. Acesse **SQL Editor** e crie uma nova query.
-3. Copie o conteúdo de
+3. Copie e execute primeiro
    `supabase/migrations/20260805003941_initial_schema.sql`.
-4. Revise e execute a query.
-5. Confirme as tabelas em **Table Editor** e as policies em **Authentication →
+4. Em uma nova query, copie e execute
+   `supabase/migrations/20260806120000_manager_decisions.sql`.
+5. Confirme as tabelas e a função em **Table Editor** e as policies em **Authentication →
    Policies**.
 
 As migrations continuam versionadas no repositório como histórico e fonte de

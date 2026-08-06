@@ -47,6 +47,17 @@ button { cursor: pointer; }
 .auth-error { color: #b65d4f; font-size: 10px; line-height: 1.45; margin: 0; }
 .empty-state { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 18px 0 4px; }
 .neutral-badge { background: #eef3ef; color: #617269; }
+.decision-modal { max-width: 560px; }
+.decision-actions { display: flex; gap: 8px; margin: 0 0 16px; }
+.decision-actions .secondary-button { flex: 1; justify-content: center; }
+.decision-list { display: grid; gap: 10px; margin-bottom: 18px; }
+.decision-item { align-items: center; border: 1px solid #e7eee8; border-radius: 9px; display: grid; gap: 12px; grid-template-columns: 1fr 88px; padding: 12px; }
+.decision-item strong, .decision-item span { display: block; }
+.decision-item strong { font-size: 12px; }
+.decision-item span { color: var(--muted); font-size: 10px; margin-top: 4px; }
+.decision-item label { color: #62726a; font-size: 10px; font-weight: 700; }
+.decision-item label input { margin-top: 5px; padding: 8px; text-align: center; }
+.decision-reason { grid-column: 1 / -1; }
 .auth-footnote { color: #a0aaa4; font-size: 9px; margin: 24px 0 0; text-align: center; }
 .auth-card-wide { max-width: 500px; }
 .auth-link { color: var(--accent); font-weight: 700; text-decoration: none; }

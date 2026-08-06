@@ -4,6 +4,7 @@ import type {
   BootstrapResult,
   RequisitionCreate,
   RequisitionRead,
+  ManagerDecisionCreate,
 } from "../types/requisitions";
 import type { ProductCreate, ProductRead } from "../types/catalog";
 
@@ -70,6 +71,16 @@ export function createRequisition(payload: RequisitionCreate) {
 export function sendRequisition(requisitionId: string) {
   return apiFetch<RequisitionRead>(`/v1/requisitions/${requisitionId}/send`, {
     method: "POST",
+  });
+}
+
+export function decideRequisition(
+  requisitionId: string,
+  payload: ManagerDecisionCreate,
+) {
+  return apiFetch<RequisitionRead>(`/v1/requisitions/${requisitionId}/decision`, {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 }
 

@@ -4,7 +4,7 @@ from typing import Optional
 from uuid import UUID
 
 from ..repositories.requisitions import RequisitionRepository
-from ..schemas.requisitions import RequisitionCreate, RequisitionRead
+from ..schemas.requisitions import ManagerDecisionCreate, RequisitionCreate, RequisitionRead
 
 
 class RequisitionValidationError(ValueError):
@@ -30,3 +30,16 @@ class RequisitionService:
 
     def send(self, user_id: UUID, requisition_id: UUID) -> RequisitionRead:
         return self.repository.send(user_id, requisition_id)
+
+    def decide(
+        self,
+        user_id: UUID,
+        requisition_id: UUID,
+        payload: ManagerDecisionCreate,
+    ) -> RequisitionRead:
+        item_ids = [item.requisition_item_id for item in payload.items]
+        if len(item_ids) != len(set(item_ids)):
+            raise RequisitionValidationError(
+                "Cada item da solicitação deve aparecer uma única vez na decisão."
+            )
+        return self.repository.decide(user_id, requisition_id, payload)

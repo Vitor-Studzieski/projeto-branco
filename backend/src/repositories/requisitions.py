@@ -6,7 +6,12 @@ from uuid import UUID
 
 from supabase import Client
 
-from ..schemas.requisitions import RequisitionCreate, RequisitionRead
+from ..schemas.requisitions import (
+    ManagerDecisionCreate,
+    RequisitionCreate,
+    RequisitionItemRead,
+    RequisitionRead,
+)
 
 
 class RequisitionRepository(Protocol):
@@ -23,6 +28,14 @@ class RequisitionRepository(Protocol):
     def send(self, user_id: UUID, requisition_id: UUID) -> RequisitionRead:
         """Envia uma solicitação em rascunho de forma condicional."""
 
+    def decide(
+        self,
+        user_id: UUID,
+        requisition_id: UUID,
+        payload: ManagerDecisionCreate,
+    ) -> RequisitionRead:
+        """Registra uma decisão completa do gestor."""
+
 
 class RequisitionNotFoundError(LookupError):
     """Solicitação criada não foi encontrada após a operação de escrita."""
@@ -32,12 +45,16 @@ class RequisitionStateError(ValueError):
     """Solicitação não pode avançar a partir do estado atual."""
 
 
+class RequisitionAuthorizationError(PermissionError):
+    """Usuário não possui permissão para a solicitação."""
+
+
 class SupabaseRequisitionRepository:
     """Implementação que usa a RPC transacional da migration inicial."""
 
     _select = (
         "id,store_id,created_by,status,priority,notes,sent_at,decided_at,"
-        "created_at,updated_at,requisition_items(id,product_id,requested_units,notes)"
+        "created_at,updated_at,requisition_items(id,product_id,requested_units,notes,products(name,sku))"
     )
 
     def __init__(self, client: Client):
@@ -46,16 +63,25 @@ class SupabaseRequisitionRepository:
     def list_for_user(
         self, user_id: UUID, store_id: Optional[UUID] = None
     ) -> list[RequisitionRead]:
-        query = (
-            self.client.table("requisitions")
-            .select(self._select)
-            .eq("created_by", str(user_id))
-        )
-        if store_id is not None:
-            query = query.eq("store_id", str(store_id))
+        memberships = self._memberships(user_id, store_id)
+        if not memberships:
+            raise RequisitionAuthorizationError("O usuário não possui acesso à loja informada.")
 
-        response = query.order("created_at", desc=True).execute()
-        return [self._to_schema(row) for row in (response.data or [])]
+        rows: list[dict] = []
+        for membership in memberships:
+            query = (
+                self.client.table("requisitions")
+                .select(self._select)
+                .eq("store_id", membership["store_id"])
+            )
+            role_slugs = self._role_slugs(membership)
+            if "manager" not in role_slugs:
+                query = query.eq("created_by", str(user_id))
+            response = query.order("created_at", desc=True).execute()
+            rows.extend(response.data or [])
+
+        rows.sort(key=lambda row: row["created_at"], reverse=True)
+        return [self._to_schema(row) for row in rows]
 
     def create(self, user_id: UUID, payload: RequisitionCreate) -> RequisitionRead:
         response = self.client.rpc(
@@ -128,8 +154,86 @@ class SupabaseRequisitionRepository:
             )
         return self._to_schema(rows[0])
 
+    def decide(
+        self,
+        user_id: UUID,
+        requisition_id: UUID,
+        payload: ManagerDecisionCreate,
+    ) -> RequisitionRead:
+        try:
+            response = self.client.rpc(
+                "decide_requisition",
+                {
+                    "p_requisition_id": str(requisition_id),
+                    "p_decided_by": str(user_id),
+                    "p_justification": payload.justification,
+                    "p_items": [item.model_dump(mode="json") for item in payload.items],
+                },
+            ).execute()
+        except Exception as exc:
+            message = str(exc).lower()
+            if "42501" in message or "gestores" in message:
+                raise RequisitionAuthorizationError(str(exc)) from exc
+            if "p0002" in message or "não foi encontrada" in message:
+                raise RequisitionNotFoundError(str(exc)) from exc
+            if "55000" in message or "não está disponível" in message:
+                raise RequisitionStateError(str(exc)) from exc
+            if "22023" in message or "decisão" in message or "quantidade" in message:
+                raise ValueError(str(exc)) from exc
+            raise
+
+        rows = response.data or []
+        decided_row = rows[0] if isinstance(rows, list) else rows
+        decided_id = decided_row.get("id") if isinstance(decided_row, dict) else None
+        if not decided_id:
+            raise RequisitionNotFoundError("A RPC não retornou a solicitação decidida.")
+
+        detail = (
+            self.client.table("requisitions")
+            .select(self._select)
+            .eq("id", str(decided_id))
+            .single()
+            .execute()
+        )
+        if not detail.data:
+            raise RequisitionNotFoundError("A solicitação decidida não foi encontrada.")
+        return self._to_schema(detail.data)
+
+    def _memberships(self, user_id: UUID, store_id: Optional[UUID]) -> list[dict]:
+        query = (
+            self.client.table("user_store_roles")
+            .select("store_id,roles!inner(slug)")
+            .eq("user_id", str(user_id))
+        )
+        if store_id is not None:
+            query = query.eq("store_id", str(store_id))
+        return query.execute().data or []
+
+    @staticmethod
+    def _role_slugs(membership: dict) -> set[str]:
+        roles = membership.get("roles")
+        if isinstance(roles, list):
+            return {role["slug"] for role in roles if isinstance(role, dict) and role.get("slug")}
+        if isinstance(roles, dict) and roles.get("slug"):
+            return {roles["slug"]}
+        return set()
+
     @staticmethod
     def _to_schema(row: dict) -> RequisitionRead:
+        items = []
+        for item in row.get("requisition_items") or []:
+            products = item.get("products")
+            product = products[0] if isinstance(products, list) and products else products
+            items.append(
+                RequisitionItemRead(
+                    id=item["id"],
+                    product_id=item["product_id"],
+                    requested_units=item["requested_units"],
+                    notes=item.get("notes"),
+                    product_name=product.get("name") if isinstance(product, dict) else None,
+                    product_sku=product.get("sku") if isinstance(product, dict) else None,
+                )
+            )
         return RequisitionRead(
             id=row["id"],
             store_id=row["store_id"],
@@ -141,5 +245,5 @@ class SupabaseRequisitionRepository:
             decided_at=row.get("decided_at"),
             created_at=row["created_at"],
             updated_at=row["updated_at"],
-            items=row.get("requisition_items") or [],
+            items=items,
         )

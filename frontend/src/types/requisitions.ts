@@ -29,6 +29,8 @@ export type RequisitionItemRead = {
   product_id: string;
   requested_units: number;
   notes: string | null;
+  product_name?: string | null;
+  product_sku?: string | null;
 };
 
 export type RequisitionRead = {
@@ -43,6 +45,17 @@ export type RequisitionRead = {
   created_at: string;
   updated_at: string;
   items: RequisitionItemRead[];
+};
+
+export type ManagerDecisionItemCreate = {
+  requisition_item_id: string;
+  approved_units: number;
+  rejection_reason?: string | null;
+};
+
+export type ManagerDecisionCreate = {
+  justification?: string | null;
+  items: ManagerDecisionItemCreate[];
 };
 
 export type BootstrapFirstManager = {

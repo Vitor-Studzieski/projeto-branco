@@ -15,12 +15,15 @@ import {
   getCurrentProfile,
   getCurrentStore,
 } from "../../services/catalog-service";
+import DecisionModal from "../requisitions/decision-modal";
 import type { ProductRead } from "../../types/catalog";
 import type { RequisitionRead, RequisitionStatus } from "../../types/requisitions";
 
 type RequestStatus = "Em análise" | "Aprovado" | "Recebido" | "Recusado" | "Rascunho";
 
 type DashboardRequest = {
+  requisitionId: string;
+  requisitionItemId: string;
   product: string;
   quantity: string;
   date: string;
@@ -70,7 +73,9 @@ function mapRequisitionToRows(
   const presentation = statusPresentation(requisition.status);
 
   return requisition.items.map((item) => ({
-    product: productNames.get(item.product_id) ?? "Produto do catálogo",
+    requisitionId: requisition.id,
+    requisitionItemId: item.id,
+    product: productNames.get(item.product_id) ?? item.product_name ?? "Produto do catálogo",
     quantity: `${new Intl.NumberFormat("pt-BR").format(item.requested_units)} un.`,
     date: formatRequestDate(requisition.created_at),
     ...presentation,
@@ -87,6 +92,8 @@ export default function Home() {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [isManager, setIsManager] = useState(false);
   const [products, setProducts] = useState<ProductRead[]>([]);
+  const [pendingRequisitions, setPendingRequisitions] = useState<RequisitionRead[]>([]);
+  const [selectedRequisition, setSelectedRequisition] = useState<RequisitionRead | null>(null);
   const [recentRequests, setRecentRequests] = useState<DashboardRequest[]>([]);
   const [authError, setAuthError] = useState<string | null>(null);
   const [selectedProductId, setSelectedProductId] = useState("");
@@ -135,6 +142,9 @@ export default function Home() {
 
         setProducts(catalog);
         setSelectedProductId((current) => current || catalog[0]?.id || "");
+        setPendingRequisitions(
+          serverRequests.filter((requisition) => ["sent", "under_review"].includes(requisition.status)),
+        );
         setRecentRequests(
           serverRequests.flatMap((requisition) => mapRequisitionToRows(requisition, catalog)),
         );
@@ -185,6 +195,7 @@ export default function Home() {
         items: [{ product_id: selectedProductId, requested_units: units }],
       });
       const sent = await sendRequisition(created.id);
+      if (isManager) setPendingRequisitions((current) => [sent, ...current]);
       setRecentRequests((current) => [
         ...mapRequisitionToRows(sent, products),
         ...current,
@@ -225,6 +236,15 @@ export default function Home() {
     } finally {
       setIsSubmittingProduct(false);
     }
+  }
+
+  function handleDecisionSaved(updated: RequisitionRead) {
+    setPendingRequisitions((current) => current.filter((item) => item.id !== updated.id));
+    setRecentRequests((current) => [
+      ...current.filter((item) => item.requisitionId !== updated.id),
+      ...mapRequisitionToRows(updated, products),
+    ]);
+    setSelectedRequisition(null);
   }
 
   return (
@@ -338,7 +358,7 @@ export default function Home() {
                 <span>{request.quantity}</span>
                 <span className="muted">{request.date}</span>
                 <span className={`status-pill ${request.tone}`}><i />{request.status}</span>
-                <button className="row-action" aria-label={`Abrir solicitação de ${request.product}`} type="button">···</button>
+                <button className="row-action" aria-label={`Abrir solicitação de ${request.product}`} disabled={!isManager || !pendingRequisitions.some((item) => item.id === request.requisitionId)} onClick={() => setSelectedRequisition(pendingRequisitions.find((item) => item.id === request.requisitionId) ?? null)} type="button">···</button>
               </div>
             ))}
           </div>
@@ -357,6 +377,7 @@ export default function Home() {
 
       {showRequest ? <div className="modal-backdrop" role="presentation" onClick={() => setShowRequest(false)}><form className="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-title" onClick={(event) => event.stopPropagation()} onSubmit={handleCreateRequest}><button className="modal-close" onClick={() => setShowRequest(false)} aria-label="Fechar" type="button">×</button><p className="eyebrow">NOVA SOLICITAÇÃO</p><h2 id="request-title">O que a cozinha precisa?</h2><p className="modal-copy">Selecione uma embalagem e informe a quantidade desejada.</p><label>Produto<select autoFocus onChange={(event) => setSelectedProductId(event.target.value)} value={selectedProductId}><option value="">Selecione um produto</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>)}</select></label><div className="modal-product"><span className="product-thumb">▥</span><div><strong>{products.find((product) => product.id === selectedProductId)?.name ?? "Nenhum produto selecionado"}</strong><span>{products.length ? "Disponível no catálogo" : "Cadastre produtos para começar"}</span></div><input className="quantity-input" aria-label="Quantidade" min="1" onChange={(event) => setRequestedUnits(event.target.value)} placeholder="0" type="number" value={requestedUnits} /></div><label>Observação<textarea onChange={(event) => setRequestNotes(event.target.value)} placeholder="Opcional" value={requestNotes} /></label>{requestFormError ? <p className="auth-error" role="alert">{requestFormError}</p> : null}<button className="primary-button full-width" disabled={isSubmittingRequest} type="submit">{isSubmittingRequest ? "Enviando..." : "Enviar solicitação"} <span>→</span></button></form></div> : null}
       {showProductForm ? <div className="modal-backdrop" role="presentation" onClick={() => setShowProductForm(false)}><form className="request-modal" role="dialog" aria-modal="true" aria-labelledby="product-title" onClick={(event) => event.stopPropagation()} onSubmit={handleCreateProduct}><button className="modal-close" onClick={() => setShowProductForm(false)} aria-label="Fechar" type="button">×</button><p className="eyebrow">CATÁLOGO</p><h2 id="product-title">Adicionar embalagem</h2><p className="modal-copy">Cadastre um produto para que a cozinha possa solicitá-lo.</p><label>SKU<input autoFocus maxLength={80} onChange={(event) => setProductSku(event.target.value)} placeholder="EMB-001" required value={productSku} /></label><label>Nome do produto<input maxLength={160} onChange={(event) => setProductName(event.target.value)} placeholder="Marmita 750 ml" required value={productName} /></label>{productFormError ? <p className="auth-error" role="alert">{productFormError}</p> : null}<button className="primary-button full-width" disabled={isSubmittingProduct} type="submit">{isSubmittingProduct ? "Salvando..." : "Salvar produto"} <span>→</span></button></form></div> : null}
+      {selectedRequisition ? <DecisionModal requisition={selectedRequisition} products={products} onClose={() => setSelectedRequisition(null)} onSaved={handleDecisionSaved} /> : null}
     </main>
   );
 }

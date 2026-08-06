@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from src.schemas.requisitions import (
+    ManagerDecisionCreate,
     RequisitionCreate,
     RequisitionItemRead,
     RequisitionPriority,
@@ -57,6 +58,9 @@ class FakeRequisitionRepository:
             items=[],
         )
 
+    def decide(self, user_id, requisition_id, payload):
+        return self.send(user_id, requisition_id)
+
 
 def test_service_rejects_duplicate_products():
     product_id = uuid4()
@@ -96,3 +100,20 @@ def test_service_delegates_send_to_repository():
 
     assert result.id == requisition_id
     assert result.status == RequisitionStatus.SENT
+
+
+def test_service_rejects_duplicate_decision_items():
+    item_id = uuid4()
+    payload = ManagerDecisionCreate(
+        items=[
+            {"requisition_item_id": item_id, "approved_units": 1},
+            {
+                "requisition_item_id": item_id,
+                "approved_units": 0,
+                "rejection_reason": "Duplicado",
+            },
+        ]
+    )
+
+    with pytest.raises(RequisitionValidationError, match="única vez"):
+        RequisitionService(FakeRequisitionRepository()).decide(uuid4(), uuid4(), payload)

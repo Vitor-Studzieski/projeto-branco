@@ -33,10 +33,28 @@ def test_requisitions_route_is_registered():
 
     assert "/api/v1/requisitions" in paths
     assert "/api/v1/requisitions/{requisition_id}/send" in paths
+    assert "/api/v1/requisitions/{requisition_id}/decision" in paths
 
 
 def test_send_requisition_requires_authentication():
     response = TestClient(app).post(f"/api/v1/requisitions/{uuid4()}/send")
+
+    assert response.status_code == 401
+
+
+def test_decision_requires_authentication():
+    response = TestClient(app).post(
+        f"/api/v1/requisitions/{uuid4()}/decision",
+        json={
+            "items": [
+                {
+                    "requisition_item_id": str(uuid4()),
+                    "approved_units": 0,
+                    "rejection_reason": "Sem necessidade",
+                }
+            ]
+        },
+    )
 
     assert response.status_code == 401
 

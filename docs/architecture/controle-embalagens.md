@@ -905,7 +905,7 @@ O frontend usa o fluxo PKCE/SSR do Supabase, mantém a sessão em cookies seguro
 
 ### Decisão do gestor
 
-`POST /api/v1/requisitions/{id}/decision` aceita solicitação em `sent` ou `under_review`. A quantidade sugerida é calculada no servidor e gravada com sua versão; o cliente não a informa.
+`POST /api/v1/requisitions/{id}/decision` aceita solicitação em `sent` ou `under_review`. Nesta primeira fatia, `suggested_units` usa a quantidade solicitada como baseline; quando o motor de recomendação estiver disponível, o valor será calculado no servidor e o cliente continuará sem poder informá-lo.
 
 ```json
 {
