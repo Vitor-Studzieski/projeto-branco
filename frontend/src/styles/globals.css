@@ -45,6 +45,8 @@ button { cursor: pointer; }
 .auth-form input:focus { border-color: #6db38d; box-shadow: 0 0 0 3px #d8eee1; }
 .auth-submit { justify-content: center; margin-top: 5px; width: 100%; }
 .auth-error { color: #b65d4f; font-size: 10px; line-height: 1.45; margin: 0; }
+.empty-state { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 18px 0 4px; }
+.neutral-badge { background: #eef3ef; color: #617269; }
 .auth-footnote { color: #a0aaa4; font-size: 9px; margin: 24px 0 0; text-align: center; }
 .auth-card-wide { max-width: 500px; }
 .auth-link { color: var(--accent); font-weight: 700; text-decoration: none; }

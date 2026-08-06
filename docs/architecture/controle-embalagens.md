@@ -843,9 +843,9 @@ Resposta de erro padrão:
 ## 5.2 Catálogo de endpoints do MVP
 
 O catálogo abaixo descreve o escopo completo planejado. Nesta etapa estão
-implementados `GET /health`, `GET /api/v1/requisitions` (somente solicitações
-criadas pelo usuário autenticado) e `POST /api/v1/requisitions` (criação de
-rascunho). As demais rotas entram conforme a sequência de desenvolvimento.
+implementados `GET /health`, o catálogo autenticado de produtos e a primeira
+fatia de solicitações. As demais rotas entram conforme a sequência de
+desenvolvimento.
 
 | Método e rota | Perfil | Finalidade |
 |---|---|---|

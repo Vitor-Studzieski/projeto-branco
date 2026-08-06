@@ -42,6 +42,21 @@ class FakeRequisitionRepository:
             ],
         )
 
+    def send(self, user_id, requisition_id):
+        return RequisitionRead(
+            id=requisition_id,
+            store_id=uuid4(),
+            created_by=user_id,
+            status=RequisitionStatus.SENT,
+            priority=RequisitionPriority.NORMAL,
+            notes=None,
+            sent_at=datetime.now(timezone.utc),
+            decided_at=None,
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+            items=[],
+        )
+
 
 def test_service_rejects_duplicate_products():
     product_id = uuid4()
@@ -70,3 +85,14 @@ def test_service_delegates_valid_requisition_to_repository():
 
     assert result.created_by == user_id
     assert repository.created == (user_id, payload)
+
+
+def test_service_delegates_send_to_repository():
+    repository = FakeRequisitionRepository()
+    user_id = uuid4()
+    requisition_id = uuid4()
+
+    result = RequisitionService(repository).send(user_id, requisition_id)
+
+    assert result.id == requisition_id
+    assert result.status == RequisitionStatus.SENT

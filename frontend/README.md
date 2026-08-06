@@ -63,9 +63,10 @@ Cloud.
 ## Estado atual
 
 `src/features/dashboard/dashboard-page.tsx` contém a visão geral com autenticação
-Supabase, catálogo da loja e criação de solicitações pela API FastAPI. A tela de
-login está em `src/features/auth/login-page.tsx`; o `src/proxy.ts` protege as
-rotas e mantém os cookies da sessão atualizados.
+Supabase, consulta do catálogo, cadastro de produtos para o gestor e criação de
+solicitações pela API FastAPI. A tela de login está em
+`src/features/auth/login-page.tsx`; o `src/proxy.ts` protege as rotas e mantém
+os cookies da sessão atualizados.
 
 Os artefatos em `legacy/d1-starter/` foram isolados do código ativo e não
 participam do deploy Vercel.

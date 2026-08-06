@@ -27,3 +27,6 @@ class RequisitionService:
                 "Cada produto deve aparecer uma única vez na solicitação."
             )
         return self.repository.create(user_id, payload)
+
+    def send(self, user_id: UUID, requisition_id: UUID) -> RequisitionRead:
+        return self.repository.send(user_id, requisition_id)

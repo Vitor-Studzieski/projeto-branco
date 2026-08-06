@@ -4,39 +4,37 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { createClient as createSupabaseClient } from "../../integrations/supabase/client";
-import { createRequisition, listRequisitions } from "../../services/api-client";
+import {
+  createProduct,
+  createRequisition,
+  listProducts,
+  listRequisitions,
+  sendRequisition,
+} from "../../services/api-client";
 import {
   getCurrentProfile,
   getCurrentStore,
-  listActiveProducts,
-  type CatalogProduct,
 } from "../../services/catalog-service";
+import type { ProductRead } from "../../types/catalog";
 import type { RequisitionRead, RequisitionStatus } from "../../types/requisitions";
 
 type RequestStatus = "Em análise" | "Aprovado" | "Recebido" | "Recusado" | "Rascunho";
 
-const requests: Array<{
+type DashboardRequest = {
   product: string;
   quantity: string;
   date: string;
   status: RequestStatus;
   tone: string;
-}> = [
-  { product: "Marmita 750 ml", quantity: "500 un.", date: "Hoje, 08:42", status: "Em análise", tone: "warning" },
-  { product: "Tampa para marmita 750 ml", quantity: "500 un.", date: "Hoje, 08:42", status: "Em análise", tone: "warning" },
-  { product: "Pote molho 100 ml", quantity: "300 un.", date: "02 ago, 16:20", status: "Aprovado", tone: "success" },
-  { product: "Saco kraft P", quantity: "1.000 un.", date: "30 jul, 09:14", status: "Recebido", tone: "neutral" },
-];
+};
 
 const navigation = [
   { label: "Visão geral", icon: "⌂" },
-  { label: "Solicitações", icon: "▣", count: 3 },
+  { label: "Solicitações", icon: "▣" },
   { label: "Estoque", icon: "◫" },
   { label: "Contagem mensal", icon: "✓" },
   { label: "Pedidos", icon: "↗" },
 ];
-
-type DashboardRequest = (typeof requests)[number];
 
 function statusPresentation(status: RequisitionStatus): Pick<DashboardRequest, "status" | "tone"> {
   switch (status) {
@@ -66,7 +64,7 @@ function formatRequestDate(value: string): string {
 
 function mapRequisitionToRows(
   requisition: RequisitionRead,
-  products: CatalogProduct[],
+  products: ProductRead[],
 ): DashboardRequest[] {
   const productNames = new Map(products.map((product) => [product.id, product.name]));
   const presentation = statusPresentation(requisition.status);
@@ -83,17 +81,23 @@ export default function Home() {
   const router = useRouter();
   const [active, setActive] = useState("Visão geral");
   const [showRequest, setShowRequest] = useState(false);
+  const [showProductForm, setShowProductForm] = useState(false);
   const [displayName, setDisplayName] = useState("Mariana Alves");
   const [storeName, setStoreName] = useState("Loja 1");
   const [storeId, setStoreId] = useState<string | null>(null);
-  const [products, setProducts] = useState<CatalogProduct[]>([]);
-  const [recentRequests, setRecentRequests] = useState<DashboardRequest[]>(requests);
+  const [isManager, setIsManager] = useState(false);
+  const [products, setProducts] = useState<ProductRead[]>([]);
+  const [recentRequests, setRecentRequests] = useState<DashboardRequest[]>([]);
   const [authError, setAuthError] = useState<string | null>(null);
   const [selectedProductId, setSelectedProductId] = useState("");
   const [requestedUnits, setRequestedUnits] = useState("");
   const [requestNotes, setRequestNotes] = useState("");
   const [requestFormError, setRequestFormError] = useState<string | null>(null);
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
+  const [productSku, setProductSku] = useState("");
+  const [productName, setProductName] = useState("");
+  const [productFormError, setProductFormError] = useState<string | null>(null);
+  const [isSubmittingProduct, setIsSubmittingProduct] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -120,10 +124,11 @@ export default function Home() {
 
         setStoreId(store.id);
         setStoreName(store.name);
+        setIsManager(store.role === "manager");
         setDisplayName(profile?.name ?? user.email?.split("@")[0] ?? "Usuário");
 
         const [catalog, serverRequests] = await Promise.all([
-          listActiveProducts(store.id),
+          listProducts(store.id),
           listRequisitions(store.id),
         ]);
         if (!isMounted) return;
@@ -179,8 +184,9 @@ export default function Home() {
         notes: requestNotes.trim() || null,
         items: [{ product_id: selectedProductId, requested_units: units }],
       });
+      const sent = await sendRequisition(created.id);
       setRecentRequests((current) => [
-        ...mapRequisitionToRows(created, products),
+        ...mapRequisitionToRows(sent, products),
         ...current,
       ]);
       setRequestedUnits("");
@@ -190,6 +196,34 @@ export default function Home() {
       setRequestFormError(cause instanceof Error ? cause.message : "Não foi possível criar a solicitação.");
     } finally {
       setIsSubmittingRequest(false);
+    }
+  }
+
+  async function handleCreateProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProductFormError(null);
+
+    if (!storeId) {
+      setProductFormError("A loja atual não está disponível.");
+      return;
+    }
+
+    setIsSubmittingProduct(true);
+    try {
+      const created = await createProduct({
+        store_id: storeId,
+        sku: productSku,
+        name: productName,
+      });
+      setProducts((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setSelectedProductId((current) => current || created.id);
+      setProductSku("");
+      setProductName("");
+      setShowProductForm(false);
+    } catch (cause) {
+      setProductFormError(cause instanceof Error ? cause.message : "Não foi possível cadastrar o produto.");
+    } finally {
+      setIsSubmittingProduct(false);
     }
   }
 
@@ -206,7 +240,7 @@ export default function Home() {
 
         <div className="store-switcher">
           <span className="store-dot" />
-          <span>{storeName} · Cozinha</span>
+          <span>{storeName} · {isManager ? "Gestão" : "Operação"}</span>
           <span className="chevron">⌄</span>
         </div>
 
@@ -221,7 +255,6 @@ export default function Home() {
             >
               <span className="nav-icon" aria-hidden="true">{item.icon}</span>
               <span>{item.label}</span>
-              {item.count ? <span className="nav-count">{item.count}</span> : null}
             </button>
           ))}
         </nav>
@@ -238,7 +271,7 @@ export default function Home() {
             <div className="avatar">MA</div>
             <div className="user-details">
               <strong>{displayName}</strong>
-              <span>Responsável pela cozinha</span>
+              <span>{isManager ? "Gestor da loja" : "Operação da loja"}</span>
             </div>
             <button className="sign-out-button" onClick={handleSignOut} type="button">Sair</button>
           </div>
@@ -268,27 +301,27 @@ export default function Home() {
 
           {authError ? <div className="integration-banner" role="status">{authError}</div> : null}
 
-          <div className="notice-banner">
+          {!products.length ? <div className="notice-banner">
             <div className="notice-symbol">!</div>
-            <div><strong>Contagem mensal pendente</strong><span>A contagem de agosto deve ser concluída até 05 de agosto.</span></div>
-            <button type="button" onClick={() => setActive("Contagem mensal")}>Fazer agora <span>→</span></button>
-          </div>
+            <div><strong>Catálogo ainda vazio</strong><span>Cadastre as embalagens para começar a receber solicitações.</span></div>
+            {isManager ? <button type="button" onClick={() => setShowProductForm(true)}>Cadastrar produto <span>→</span></button> : null}
+          </div> : null}
 
           <div className="stats-grid">
             <article className="stat-card">
               <div className="stat-top"><span>Solicitações abertas</span><span className="stat-icon blue">▣</span></div>
-              <div className="stat-value">3</div>
-              <div className="stat-caption"><span className="trend up">↑ 2</span> desde ontem</div>
+              <div className="stat-value">{recentRequests.filter((request) => request.status === "Em análise").length}</div>
+              <div className="stat-caption"><span className="trend neutral-trend">→</span> carregadas da API</div>
             </article>
             <article className="stat-card">
-              <div className="stat-top"><span>Itens em estoque</span><span className="stat-icon green">◫</span></div>
-              <div className="stat-value">12.480</div>
-              <div className="stat-caption"><span className="trend neutral-trend">→</span> última contagem: 01 ago</div>
+              <div className="stat-top"><span>Produtos cadastrados</span><span className="stat-icon green">◫</span></div>
+              <div className="stat-value">{products.length}</div>
+              <div className="stat-caption"><span className="trend neutral-trend">→</span> catálogo ativo</div>
             </article>
             <article className="stat-card">
-              <div className="stat-top"><span>Itens em atenção</span><span className="stat-icon orange">!</span></div>
-              <div className="stat-value">2</div>
-              <div className="stat-caption"><span className="trend down">↓ 1</span> desde ontem</div>
+              <div className="stat-top"><span>Recomendações</span><span className="stat-icon orange">!</span></div>
+              <div className="stat-value">—</div>
+              <div className="stat-caption"><span className="trend neutral-trend">→</span> disponíveis após a contagem</div>
             </article>
           </div>
 
@@ -312,9 +345,8 @@ export default function Home() {
 
           <div className="bottom-grid">
             <article className="simple-card stock-card">
-              <div className="section-heading compact"><div><h2>Estoque em atenção</h2><p>Produtos que merecem acompanhamento.</p></div><button className="text-button" type="button">Ver estoque <span>→</span></button></div>
-              <div className="attention-item"><span className="product-thumb warning-thumb">▥</span><div><strong>Marmita 500 ml</strong><span>Restam 180 unidades</span></div><span className="low-badge">Baixo</span></div>
-              <div className="attention-item"><span className="product-thumb warning-thumb">▥</span><div><strong>Pote molho 100 ml</strong><span>Restam 240 unidades</span></div><span className="low-badge">Baixo</span></div>
+              <div className="section-heading compact"><div><h2>Catálogo de produtos</h2><p>Embalagens disponíveis para solicitação.</p></div>{isManager ? <button className="text-button" onClick={() => setShowProductForm(true)} type="button">Adicionar <span>＋</span></button> : null}</div>
+              {products.length ? products.slice(0, 3).map((product) => <div className="attention-item" key={product.id}><span className="product-thumb">▥</span><div><strong>{product.name}</strong><span>{product.sku}</span></div><span className="low-badge neutral-badge">Ativo</span></div>) : <p className="empty-state">Nenhum produto cadastrado. O gestor pode adicionar a primeira embalagem.</p>}
             </article>
             <article className="simple-card quick-card">
               <div className="quick-icon">✦</div><div><h2>Próximo passo</h2><p>Complete a contagem mensal para atualizar suas recomendações de compra.</p><button className="secondary-button" onClick={() => setActive("Contagem mensal")} type="button">Abrir contagem <span>→</span></button></div>
@@ -324,6 +356,7 @@ export default function Home() {
       </section>
 
       {showRequest ? <div className="modal-backdrop" role="presentation" onClick={() => setShowRequest(false)}><form className="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-title" onClick={(event) => event.stopPropagation()} onSubmit={handleCreateRequest}><button className="modal-close" onClick={() => setShowRequest(false)} aria-label="Fechar" type="button">×</button><p className="eyebrow">NOVA SOLICITAÇÃO</p><h2 id="request-title">O que a cozinha precisa?</h2><p className="modal-copy">Selecione uma embalagem e informe a quantidade desejada.</p><label>Produto<select autoFocus onChange={(event) => setSelectedProductId(event.target.value)} value={selectedProductId}><option value="">Selecione um produto</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>)}</select></label><div className="modal-product"><span className="product-thumb">▥</span><div><strong>{products.find((product) => product.id === selectedProductId)?.name ?? "Nenhum produto selecionado"}</strong><span>{products.length ? "Disponível no catálogo" : "Cadastre produtos para começar"}</span></div><input className="quantity-input" aria-label="Quantidade" min="1" onChange={(event) => setRequestedUnits(event.target.value)} placeholder="0" type="number" value={requestedUnits} /></div><label>Observação<textarea onChange={(event) => setRequestNotes(event.target.value)} placeholder="Opcional" value={requestNotes} /></label>{requestFormError ? <p className="auth-error" role="alert">{requestFormError}</p> : null}<button className="primary-button full-width" disabled={isSubmittingRequest} type="submit">{isSubmittingRequest ? "Enviando..." : "Enviar solicitação"} <span>→</span></button></form></div> : null}
+      {showProductForm ? <div className="modal-backdrop" role="presentation" onClick={() => setShowProductForm(false)}><form className="request-modal" role="dialog" aria-modal="true" aria-labelledby="product-title" onClick={(event) => event.stopPropagation()} onSubmit={handleCreateProduct}><button className="modal-close" onClick={() => setShowProductForm(false)} aria-label="Fechar" type="button">×</button><p className="eyebrow">CATÁLOGO</p><h2 id="product-title">Adicionar embalagem</h2><p className="modal-copy">Cadastre um produto para que a cozinha possa solicitá-lo.</p><label>SKU<input autoFocus maxLength={80} onChange={(event) => setProductSku(event.target.value)} placeholder="EMB-001" required value={productSku} /></label><label>Nome do produto<input maxLength={160} onChange={(event) => setProductName(event.target.value)} placeholder="Marmita 750 ml" required value={productName} /></label>{productFormError ? <p className="auth-error" role="alert">{productFormError}</p> : null}<button className="primary-button full-width" disabled={isSubmittingProduct} type="submit">{isSubmittingProduct ? "Salvando..." : "Salvar produto"} <span>→</span></button></form></div> : null}
     </main>
   );
 }

@@ -9,8 +9,11 @@ API está disponível em `/api/v1`.
 |---|---|---|---|
 | `GET` | `/health` | Verificar disponibilidade da API | Não |
 | `POST` | `/api/v1/onboarding/bootstrap` | Criar o primeiro gerente, loja e vínculos no Supabase Cloud | Token inicial do servidor |
+| `GET` | `/api/v1/products?store_id={id}` | Listar produtos ativos da loja | Bearer token |
+| `POST` | `/api/v1/products` | Cadastrar produto no catálogo | Bearer token de gestor |
 | `GET` | `/api/v1/requisitions` | Listar solicitações criadas pelo usuário | Bearer token |
 | `POST` | `/api/v1/requisitions` | Criar solicitação com itens | Bearer token |
+| `POST` | `/api/v1/requisitions/{id}/send` | Enviar um rascunho para análise | Bearer token |
 
 O onboarding inicial é chamado pela tela `/setup`. Ele exige o header
 `X-Initial-Setup-Token`, comparado no backend com `INITIAL_SETUP_TOKEN`, e só
@@ -39,6 +42,11 @@ O `POST /api/v1/requisitions` recebe:
 A criação chama a RPC transacional `public.create_requisition`, criada na
 migration inicial. Ela valida membership do usuário na loja, produto ativo,
 quantidades positivas e itens sem duplicidade antes de gravar a solicitação.
+
+O catálogo usa o backend para preservar autorização de negócio. Qualquer
+usuário membro pode consultar os produtos ativos da própria loja; somente o
+papel `manager` pode cadastrar novos produtos. O SKU é normalizado em letras
+maiúsculas e não pode se repetir na mesma loja.
 
 ## Segurança
 

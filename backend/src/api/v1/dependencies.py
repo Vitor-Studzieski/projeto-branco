@@ -11,10 +11,12 @@ from ...integrations.supabase.client import (
     SupabaseConfigurationError,
     get_supabase_admin_client,
 )
+from ...repositories.catalog import CatalogRepository, SupabaseCatalogRepository
 from ...repositories.requisitions import (
     RequisitionRepository,
     SupabaseRequisitionRepository,
 )
+from ...services.catalog import CatalogService
 from ...services.requisitions import RequisitionService
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -59,3 +61,13 @@ def get_requisition_service(
     repository: RequisitionRepository = Depends(get_requisition_repository),  # noqa: B008
 ) -> RequisitionService:
     return RequisitionService(repository)
+
+
+def get_catalog_repository() -> CatalogRepository:
+    return SupabaseCatalogRepository(get_supabase_admin_client())
+
+
+def get_catalog_service(
+    repository: CatalogRepository = Depends(get_catalog_repository),  # noqa: B008
+) -> CatalogService:
+    return CatalogService(repository)

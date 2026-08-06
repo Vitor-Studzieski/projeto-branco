@@ -5,6 +5,7 @@ import type {
   RequisitionCreate,
   RequisitionRead,
 } from "../types/requisitions";
+import type { ProductCreate, ProductRead } from "../types/catalog";
 
 export class ApiError extends Error {
   status: number;
@@ -61,6 +62,23 @@ export function listRequisitions(storeId?: string) {
 
 export function createRequisition(payload: RequisitionCreate) {
   return apiFetch<RequisitionRead>("/v1/requisitions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function sendRequisition(requisitionId: string) {
+  return apiFetch<RequisitionRead>(`/v1/requisitions/${requisitionId}/send`, {
+    method: "POST",
+  });
+}
+
+export function listProducts(storeId: string) {
+  return apiFetch<ProductRead[]>(`/v1/products?store_id=${encodeURIComponent(storeId)}`);
+}
+
+export function createProduct(payload: ProductCreate) {
+  return apiFetch<ProductRead>("/v1/products", {
     method: "POST",
     body: JSON.stringify(payload),
   });

@@ -79,7 +79,9 @@ projeto Vercel. Nunca coloque esses valores em `NEXT_PUBLIC_*`.
 
 ## Estado atual
 
-A API possui `GET /health` e a primeira fatia autenticada de solicitações em
-`/api/v1/requisitions`. O schema Supabase, a RPC transacional e o cliente de
-integração já estão preparados; decisões, compras, recebimento e previsão
-serão implementados incrementalmente sobre essa base.
+A API possui `GET /health`, o catálogo autenticado em `/api/v1/products` e a
+primeira fatia de solicitações em `/api/v1/requisitions`. O cadastro de produto
+é restrito ao papel `manager`, enquanto a consulta respeita a loja vinculada ao
+usuário. O schema Supabase, a RPC transacional e o cliente de integração já
+estão preparados; decisões, compras, recebimento e previsão serão implementados
+incrementalmente sobre essa base.

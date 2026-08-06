@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from src.api.v1.dependencies import get_current_user, get_requisition_service
@@ -30,6 +32,13 @@ def test_requisitions_route_is_registered():
     paths = {route.path for route in app.routes}
 
     assert "/api/v1/requisitions" in paths
+    assert "/api/v1/requisitions/{requisition_id}/send" in paths
+
+
+def test_send_requisition_requires_authentication():
+    response = TestClient(app).post(f"/api/v1/requisitions/{uuid4()}/send")
+
+    assert response.status_code == 401
 
 
 def test_onboarding_route_creates_first_manager_through_system():
