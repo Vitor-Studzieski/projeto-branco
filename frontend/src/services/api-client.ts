@@ -1,4 +1,5 @@
 import { createClient as createSupabaseClient } from "../integrations/supabase/client";
+import { refreshAuthSession } from "./auth-session";
 import type {
   RequisitionCreate,
   RequisitionRead,
@@ -33,15 +34,25 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError("Sessão expirada. Faça login novamente.", 401);
   }
 
-  const response = await fetch(`${getApiUrl()}${path}`, {
+  const request = (accessToken: string) => fetch(`${getApiUrl()}${path}`, {
     ...init,
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
-      Authorization: `Bearer ${session.access_token}`,
+      Authorization: `Bearer ${accessToken}`,
       ...init?.headers,
     },
   });
+
+  let response = await request(session.access_token);
+  if (response.status === 401) {
+    try {
+      const refreshedSession = await refreshAuthSession();
+      response = await request(refreshedSession.access_token);
+    } catch {
+      // Mantém o erro 401 original para o usuário ser encaminhado ao login.
+    }
+  }
 
   if (!response.ok) {
     let message = `A API retornou HTTP ${response.status}.`;
