@@ -28,10 +28,11 @@ export async function getCurrentStore(): Promise<StoreContext | null> {
   return { ...store, role: roles.slug };
 }
 
-export async function getCurrentProfile(): Promise<{ name: string } | null> {
+export async function getCurrentProfile(userId: string): Promise<{ name: string } | null> {
   const { data, error } = await createSupabaseClient()
     .from("users")
     .select("name")
+    .eq("id", userId)
     .maybeSingle();
 
   if (error) throw new Error(`Não foi possível carregar o perfil: ${error.message}`);

@@ -86,12 +86,31 @@ function mapRequisitionToRows(
   }));
 }
 
+function displayNameFromEmail(email?: string | null): string {
+  const localPart = email?.split("@", 1)[0]?.trim();
+  const firstName = localPart?.split(/[._-]/, 1)[0]?.trim();
+  if (!firstName) return "Usuário";
+  return firstName.charAt(0).toUpperCase() + firstName.slice(1);
+}
+
+function initialsFromName(name: string): string {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+  return initials || "US";
+}
+
 export default function Home() {
   const router = useRouter();
   const [active, setActive] = useState("Visão geral");
   const [showRequest, setShowRequest] = useState(false);
   const [showProductForm, setShowProductForm] = useState(false);
-  const [displayName, setDisplayName] = useState("Mariana Alves");
+  const [displayName, setDisplayName] = useState("Usuário");
   const [storeName, setStoreName] = useState("Loja 1");
   const [storeId, setStoreId] = useState<string | null>(null);
   const [isManager, setIsManager] = useState(false);
@@ -124,8 +143,14 @@ export default function Home() {
         return;
       }
 
+      const fallbackName =
+        (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()) ||
+        (typeof user.user_metadata?.name === "string" && user.user_metadata.name.trim()) ||
+        displayNameFromEmail(user.email);
+      setDisplayName(fallbackName);
+
       try {
-        const [store, profile] = await Promise.all([getCurrentStore(), getCurrentProfile()]);
+        const [store, profile] = await Promise.all([getCurrentStore(), getCurrentProfile(user.id)]);
         if (!isMounted) return;
 
         if (!store) {
@@ -136,7 +161,7 @@ export default function Home() {
         setStoreId(store.id);
         setStoreName(store.name);
         setIsManager(store.role === "manager");
-        setDisplayName(profile?.name ?? user.email?.split("@")[0] ?? "Usuário");
+        setDisplayName(profile?.name?.trim() || fallbackName);
 
         const [catalog, serverRequests] = await Promise.all([
           listProducts(store.id),
@@ -292,7 +317,7 @@ export default function Home() {
             </div>
           </div>
           <div className="user-chip">
-            <div className="avatar">MA</div>
+            <div className="avatar">{initialsFromName(displayName)}</div>
             <div className="user-details">
               <strong>{displayName}</strong>
               <span>{isManager ? "Gestor da loja" : "Operação da loja"}</span>
