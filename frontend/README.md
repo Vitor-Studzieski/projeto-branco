@@ -50,13 +50,15 @@ usuários já provisionados no Supabase Auth.
 
 ## Importação do catálogo
 
-O botão principal do gestor abre a importação de planilhas `.xlsx`, `.xls` ou
-`.csv`. A primeira linha deve conter `SKU` e `Nome`; também podem ser usadas as
-colunas opcionais `Prazo de entrega` e `Cobertura de segurança`, ambas em dias.
+O botão principal do gestor importa a planilha histórica no formato `.xlsx` ou
+`.xls`. O leitor percorre todas as abas e reconhece o modelo que contém a linha
+`CODIGO` / `PRODUTOS`, seguida pelas colunas históricas `ESTOQUE` e `PEDIDO`.
 
-O navegador lê o arquivo localmente, mostra uma pré-visualização e ignora linhas
-inválidas ou SKUs já cadastrados. Até 500 produtos podem ser importados por vez;
-cada produto válido é enviado ao endpoint autenticado de catálogo.
+Para o cadastro do catálogo, `CODIGO` é usado como SKU e `PRODUTOS` como nome.
+Quando uma linha não possui código, o frontend gera um identificador automático
+estável. Produtos repetidos entre abas são consolidados; linhas históricas de
+estoque e pedido são identificadas e ficam reservadas para a importação de
+movimentações/contagens, não sendo enviadas ao cadastro de produto nesta etapa.
 
 ## Comandos
 

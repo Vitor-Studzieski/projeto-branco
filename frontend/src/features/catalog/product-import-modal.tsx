@@ -5,14 +5,15 @@ import * as XLSX from "xlsx";
 
 export type ProductImportRow = {
   rowNumber: number;
+  sheetName: string;
   sku: string;
   name: string;
-  reorder_lead_time_days?: number;
-  safety_coverage_days?: number;
+  generatedSku: boolean;
 };
 
 export type ProductImportError = {
   rowNumber: number;
+  sheetName: string;
   sku: string;
   message: string;
 };
@@ -23,6 +24,20 @@ export type ProductImportResult = {
   failed: ProductImportError[];
 };
 
+type SheetImportSummary = {
+  name: string;
+  products: number;
+  periods: number;
+};
+
+type ParsedProductSpreadsheet = {
+  rows: ProductImportRow[];
+  errors: ProductImportError[];
+  sheets: SheetImportSummary[];
+  duplicates: number;
+  generatedSkus: number;
+};
+
 type ProductImportModalProps = {
   existingSkus: string[];
   onClose: () => void;
@@ -31,24 +46,7 @@ type ProductImportModalProps = {
 
 const MAX_ROWS = 500;
 
-const headerAliases = {
-  sku: ["sku", "codigo", "codigoproduto", "codigoembalagem", "item"],
-  name: ["nome", "name", "produto", "descricao", "descricaoproduto"],
-  reorderLeadTime: [
-    "reorderleadtimedays",
-    "prazodeentrega",
-    "diasdeentrega",
-    "leadtime",
-  ],
-  safetyCoverage: [
-    "safetycoveragedays",
-    "diasdeseguranca",
-    "diasdecoberturaseguranca",
-    "coberturadeseguranca",
-  ],
-} as const;
-
-function normalizeHeader(value: unknown): string {
+function normalizeLabel(value: unknown): string {
   return String(value ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -60,118 +58,104 @@ function cellValue(value: unknown): string {
   return String(value ?? "").trim();
 }
 
-function findColumn(headers: string[], aliases: readonly string[]): number {
-  return headers.findIndex((header) => aliases.includes(header));
-}
-
-function parseOptionalDays(value: unknown, label: string): number | undefined {
-  const text = cellValue(value);
-  if (!text) return undefined;
-
-  const parsed = Number(text.replace(",", "."));
-  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 365) {
-    throw new Error(`${label} deve ser um número inteiro entre 0 e 365.`);
+function generatedSkuFromName(name: string): string {
+  let hash = 0;
+  for (const character of name.toUpperCase()) {
+    hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
   }
-  return parsed;
+
+  const slug = normalizeLabel(name).slice(0, 58) || "PRODUTO";
+  return `IMP-${slug}-${hash.toString(36).toUpperCase()}`.slice(0, 80);
 }
 
-export async function parseProductSpreadsheet(file: File): Promise<{
-  rows: ProductImportRow[];
-  errors: ProductImportError[];
-}> {
+function formatRowError(error: ProductImportError): string {
+  const location = `Aba ${error.sheetName}, linha ${error.rowNumber}`;
+  return `${location}${error.sku ? ` (${error.sku})` : ""}: ${error.message}`;
+}
+
+export async function parseProductSpreadsheet(file: File): Promise<ParsedProductSpreadsheet> {
   const extension = file.name.toLowerCase().split(".").pop();
-  if (!extension || !["csv", "xls", "xlsx"].includes(extension)) {
-    throw new Error("Escolha uma planilha no formato .xlsx, .xls ou .csv.");
+  if (!extension || !["xls", "xlsx"].includes(extension)) {
+    throw new Error("Escolha a planilha original no formato .xlsx ou .xls.");
   }
 
   const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
-  const firstSheetName = workbook.SheetNames[0];
-  if (!firstSheetName) throw new Error("A planilha não possui nenhuma aba.");
-
-  const sheet = workbook.Sheets[firstSheetName];
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: "",
-    raw: false,
-  });
-  if (!matrix.length) throw new Error("A planilha está vazia.");
-
-  const headers = matrix[0].map(normalizeHeader);
-  const skuColumn = findColumn(headers, headerAliases.sku);
-  const nameColumn = findColumn(headers, headerAliases.name);
-  const reorderLeadTimeColumn = findColumn(headers, headerAliases.reorderLeadTime);
-  const safetyCoverageColumn = findColumn(headers, headerAliases.safetyCoverage);
-
-  if (skuColumn < 0 || nameColumn < 0) {
-    throw new Error(
-      "A primeira linha precisa conter as colunas obrigatórias SKU e Nome do produto.",
-    );
-  }
-
   const rows: ProductImportRow[] = [];
   const errors: ProductImportError[] = [];
+  const sheets: SheetImportSummary[] = [];
   const seenSkus = new Set<string>();
+  let duplicates = 0;
+  let generatedSkus = 0;
 
-  for (let index = 1; index < matrix.length; index += 1) {
-    const values = matrix[index];
-    if (values.every((value) => !cellValue(value))) continue;
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName];
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+      header: 1,
+      defval: "",
+      raw: false,
+    });
+    const layoutRow = matrix.findIndex(
+      (row) => normalizeLabel(row[0]) === "codigo" && normalizeLabel(row[1]) === "produtos",
+    );
 
-    const rowNumber = index + 1;
-    const sku = cellValue(values[skuColumn]);
-    const name = cellValue(values[nameColumn]);
-    const normalizedSku = sku.toUpperCase();
+    if (layoutRow < 0) continue;
 
-    try {
-      if (!sku) throw new Error("O SKU é obrigatório.");
-      if (!name) throw new Error("O nome do produto é obrigatório.");
-      if (seenSkus.has(normalizedSku)) {
-        throw new Error("O SKU aparece mais de uma vez na planilha.");
+    const typeRow = matrix[layoutRow + 2] ?? [];
+    const periods = typeRow.slice(2).filter((value) => normalizeLabel(value) === "estoque").length;
+    let sheetProducts = 0;
+
+    for (let index = layoutRow + 3; index < matrix.length; index += 1) {
+      const values = matrix[index];
+      const rawCode = cellValue(values[0]);
+      const name = cellValue(values[1]);
+      if (!rawCode && !name) continue;
+
+      const rowNumber = index + 1;
+      if (!name) {
+        errors.push({
+          rowNumber,
+          sheetName,
+          sku: rawCode,
+          message: "A linha possui código, mas não possui descrição do produto.",
+        });
+        continue;
       }
 
-      const reorderLeadTime = parseOptionalDays(
-        values[reorderLeadTimeColumn],
-        "Prazo de entrega",
-      );
-      const safetyCoverage = parseOptionalDays(
-        values[safetyCoverageColumn],
-        "Cobertura de segurança",
-      );
+      const sku = rawCode || generatedSkuFromName(name);
+      const normalizedSku = sku.toUpperCase();
+      if (seenSkus.has(normalizedSku)) {
+        duplicates += 1;
+        continue;
+      }
 
       seenSkus.add(normalizedSku);
+      if (!rawCode) generatedSkus += 1;
       rows.push({
         rowNumber,
+        sheetName,
         sku,
         name,
-        ...(reorderLeadTime === undefined
-          ? {}
-          : { reorder_lead_time_days: reorderLeadTime }),
-        ...(safetyCoverage === undefined
-          ? {}
-          : { safety_coverage_days: safetyCoverage }),
+        generatedSku: !rawCode,
       });
-    } catch (cause) {
-      errors.push({
-        rowNumber,
-        sku,
-        message: cause instanceof Error ? cause.message : "Linha inválida.",
-      });
+      sheetProducts += 1;
     }
+
+    sheets.push({ name: sheetName, products: sheetProducts, periods });
   }
 
-  if (rows.length + errors.length > MAX_ROWS) {
+  if (!sheets.length) {
+    throw new Error(
+      "Nenhuma aba no modelo esperado foi encontrada. A planilha precisa ter uma linha com CODIGO e PRODUTOS.",
+    );
+  }
+  if (rows.length > MAX_ROWS) {
     throw new Error(`A planilha pode conter no máximo ${MAX_ROWS} produtos por importação.`);
   }
-
-  if (!rows.length && errors.length) {
-    throw new Error("Nenhum produto válido foi encontrado na planilha.");
+  if (!rows.length) {
+    throw new Error("As abas foram encontradas, mas não possuem produtos para cadastrar.");
   }
-  if (!rows.length) throw new Error("A planilha não possui linhas de produtos.");
 
-  return { rows, errors };
-}
-
-function formatImportError(error: ProductImportError): string {
-  return `Linha ${error.rowNumber}${error.sku ? ` (${error.sku})` : ""}: ${error.message}`;
+  return { rows, errors, sheets, duplicates, generatedSkus };
 }
 
 export default function ProductImportModal({
@@ -182,6 +166,9 @@ export default function ProductImportModal({
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ProductImportRow[]>([]);
   const [errors, setErrors] = useState<ProductImportError[]>([]);
+  const [sheetSummaries, setSheetSummaries] = useState<SheetImportSummary[]>([]);
+  const [duplicateCount, setDuplicateCount] = useState(0);
+  const [generatedSkuCount, setGeneratedSkuCount] = useState(0);
   const [parseError, setParseError] = useState<string | null>(null);
   const [result, setResult] = useState<ProductImportResult | null>(null);
   const [isReading, setIsReading] = useState(false);
@@ -195,6 +182,9 @@ export default function ProductImportModal({
     setFileName(file.name);
     setRows([]);
     setErrors([]);
+    setSheetSummaries([]);
+    setDuplicateCount(0);
+    setGeneratedSkuCount(0);
     setResult(null);
     setParseError(null);
     setIsReading(true);
@@ -207,13 +197,18 @@ export default function ProductImportModal({
         if (!existing.has(row.sku.trim().toUpperCase())) return true;
         existingErrors.push({
           rowNumber: row.rowNumber,
+          sheetName: row.sheetName,
           sku: row.sku,
-          message: "Este SKU já está cadastrado e foi ignorado.",
+          message: "Este código já está cadastrado e foi ignorado.",
         });
         return false;
       });
+
       setRows(availableRows);
       setErrors([...parsed.errors, ...existingErrors]);
+      setSheetSummaries(parsed.sheets);
+      setDuplicateCount(parsed.duplicates);
+      setGeneratedSkuCount(parsed.generatedSkus);
     } catch (cause) {
       setParseError(cause instanceof Error ? cause.message : "Não foi possível ler a planilha.");
     } finally {
@@ -249,22 +244,30 @@ export default function ProductImportModal({
         <p className="eyebrow">CATÁLOGO</p>
         <h2 id="import-title">Importar planilha</h2>
         <p className="modal-copy">
-          Leia sua planilha e cadastre várias embalagens de uma vez. O arquivo não sai do navegador.
+          O sistema reconhece as abas de controle e cadastra os produtos usando CODIGO e PRODUTOS.
         </p>
 
         <label className="file-picker">
-          Arquivo da planilha
-          <input accept=".csv,.xls,.xlsx" onChange={handleFileChange} type="file" />
-          <span>{fileName || "Escolher arquivo .xlsx, .xls ou .csv"}</span>
+          Planilha original
+          <input accept=".xls,.xlsx" onChange={handleFileChange} type="file" />
+          <span>{fileName || "Escolher arquivo .xlsx ou .xls"}</span>
         </label>
 
         <div className="import-help">
-          <strong>Formato esperado</strong>
-          <span>Obrigatórias: SKU e Nome. Opcionais: Prazo de entrega e Cobertura de segurança, em dias.</span>
+          <strong>Modelo reconhecido</strong>
+          <span>As abas precisam conter a linha CODIGO / PRODUTOS. As colunas históricas ESTOQUE e PEDIDO são identificadas, mas o cadastro envia apenas os produtos.</span>
         </div>
 
-        {isReading ? <p className="import-status">Lendo a planilha...</p> : null}
+        {isReading ? <p className="import-status">Lendo todas as abas...</p> : null}
         {parseError ? <p className="auth-error" role="alert">{parseError}</p> : null}
+
+        {sheetSummaries.length ? (
+          <div className="import-sheets" aria-label="Abas lidas">
+            {sheetSummaries.map((sheet) => (
+              <span key={sheet.name}>{sheet.name}: {sheet.products} produto(s), {sheet.periods} período(s)</span>
+            ))}
+          </div>
+        ) : null}
 
         {rows.length ? (
           <div className="import-preview">
@@ -274,9 +277,9 @@ export default function ProductImportModal({
             </div>
             <div className="import-list" aria-label="Pré-visualização dos produtos">
               {rows.slice(0, 5).map((row) => (
-                <div className="import-list-row" key={`${row.rowNumber}-${row.sku}`}>
+                <div className="import-list-row" key={`${row.sheetName}-${row.rowNumber}-${row.sku}`}>
                   <strong>{row.name}</strong>
-                  <span>{row.sku}</span>
+                  <span>{row.sku}{row.generatedSku ? " · código automático" : ` · ${row.sheetName}`}</span>
                 </div>
               ))}
               {rows.length > 5 ? <span className="import-more">+ {rows.length - 5} produto(s)</span> : null}
@@ -284,10 +287,17 @@ export default function ProductImportModal({
           </div>
         ) : null}
 
+        {duplicateCount || generatedSkuCount ? (
+          <div className="import-help">
+            {duplicateCount ? <span>{duplicateCount} repetição(ões) entre abas foram consolidadas.</span> : null}
+            {generatedSkuCount ? <span>{generatedSkuCount} produto(s) sem código receberam um código automático.</span> : null}
+          </div>
+        ) : null}
+
         {errors.length ? (
           <div className="import-errors" role="status">
             <strong>Linhas ignoradas</strong>
-            {errors.slice(0, 4).map((error) => <span key={`${error.rowNumber}-${error.sku}`}>{formatImportError(error)}</span>)}
+            {errors.slice(0, 4).map((error) => <span key={`${error.sheetName}-${error.rowNumber}-${error.sku}`}>{formatRowError(error)}</span>)}
             {errors.length > 4 ? <span>+ {errors.length - 4} linha(s) com problema</span> : null}
           </div>
         ) : null}
@@ -296,7 +306,7 @@ export default function ProductImportModal({
           <div className="import-result" role="status">
             <strong>Importação concluída</strong>
             <span>{result.created} cadastrado(s) · {totalIgnored} ignorado(s) ou com erro.</span>
-            {result.failed.slice(0, 3).map((error) => <span key={`result-${error.rowNumber}-${error.sku}`}>{formatImportError(error)}</span>)}
+            {result.failed.slice(0, 3).map((error) => <span key={`result-${error.sheetName}-${error.rowNumber}-${error.sku}`}>{formatRowError(error)}</span>)}
           </div>
         ) : null}
 

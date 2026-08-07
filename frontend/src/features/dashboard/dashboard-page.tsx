@@ -286,12 +286,6 @@ export default function Home() {
           store_id: storeId,
           sku: row.sku,
           name: row.name,
-          ...(row.reorder_lead_time_days === undefined
-            ? {}
-            : { reorder_lead_time_days: row.reorder_lead_time_days }),
-          ...(row.safety_coverage_days === undefined
-            ? {}
-            : { safety_coverage_days: row.safety_coverage_days }),
         });
         created.push(product);
       } catch (cause) {
@@ -301,6 +295,7 @@ export default function Home() {
         }
         failed.push({
           rowNumber: row.rowNumber,
+          sheetName: row.sheetName,
           sku: row.sku,
           message: cause instanceof Error ? cause.message : "Não foi possível cadastrar esta linha.",
         });

@@ -53,12 +53,14 @@ usuário membro pode consultar os produtos ativos da própria loja; somente o
 papel `manager` pode cadastrar novos produtos. O SKU é normalizado em letras
 maiúsculas e não pode se repetir na mesma loja.
 
-O frontend também oferece ao gestor a importação de catálogo por planilha (`.xlsx`,
-`.xls` ou `.csv`). A leitura ocorre no navegador e, para cada linha válida, usa
-`POST /api/v1/products`. A planilha deve conter as colunas `SKU` e `Nome`; as
-colunas `Prazo de entrega` e `Cobertura de segurança` são opcionais e aceitam
-valores inteiros de 0 a 365 dias. O frontend limita cada importação a 500 linhas
-e ignora SKUs duplicados ou já existentes.
+O frontend também oferece ao gestor a importação do modelo histórico de
+planilha (`.xlsx` ou `.xls`). A leitura percorre todas as abas que possuem a
+linha `CODIGO` / `PRODUTOS` e usa `POST /api/v1/products` para cadastrar cada
+produto único. As colunas históricas `ESTOQUE` e `PEDIDO` são reconhecidas, mas
+não alteram o catálogo nesta etapa; a importação de contagens e movimentações
+será tratada no fluxo de estoque. O frontend limita cada importação a 500
+produtos únicos, consolida repetições entre abas e gera um código automático
+para linhas sem código.
 
 O endpoint de decisão exige todos os itens da solicitação. A API calcula o
 status final (`approved`, `partially_approved` ou `rejected`) e a RPC

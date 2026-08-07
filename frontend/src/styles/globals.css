@@ -42,6 +42,8 @@ button { cursor: pointer; }
 .import-help strong { color: #55766a; font-size: 10px; }
 .import-help span, .import-status { color: var(--muted); font-size: 10px; line-height: 1.45; }
 .import-status { margin: 14px 0 0; }
+.import-sheets { background: #fafcf9; border: 1px solid #e7eee8; border-radius: 8px; display: grid; gap: 4px; margin-top: 12px; max-height: 112px; overflow-y: auto; padding: 9px 12px; }
+.import-sheets span { color: #718078; font-size: 9px; }
 .import-preview { border: 1px solid #e7eee8; border-radius: 9px; margin-top: 14px; overflow: hidden; }
 .import-summary { align-items: center; background: #fafcf9; display: flex; justify-content: space-between; padding: 11px 12px; }
 .import-summary strong { font-size: 11px; }
