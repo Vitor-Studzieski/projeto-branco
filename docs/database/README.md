@@ -64,9 +64,7 @@ migrations pendentes em uma única consulta.
 
 Não usamos Supabase CLI, Docker, banco local ou `supabase link` neste projeto.
 
-Antes do primeiro uso, configure `INITIAL_SETUP_TOKEN` no backend e use a tela
-`/setup` do sistema. A rota `POST /api/v1/onboarding/bootstrap` cria no
-Supabase Auth o primeiro usuário e, na mesma operação de aplicação, cria o
-perfil em `public.users`, a loja e o papel `manager` em
-`public.user_store_roles`. Não há criação manual de usuário pelo Dashboard ou
-por SQL.
+O cadastro do primeiro usuário será implementado posteriormente pelo painel
+autenticado. Até essa etapa, não existe fluxo de provisionamento inicial dentro
+da aplicação; o usuário de desenvolvimento deve ser criado de acordo com o
+procedimento controlado definido para o ambiente Supabase.

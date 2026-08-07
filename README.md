@@ -31,7 +31,6 @@ Supabase PostgreSQL/Auth/Storage.
 │   ├── architecture/
 │   ├── api/
 │   ├── database/
-│   ├── setup/
 │   └── deployment/
 ├── scripts/                    # automações compartilhadas
 ├── vercel.json                 # projeto Vercel único e serviços internos
@@ -59,10 +58,9 @@ cp backend/.env.example backend/.env
 Preencha as variáveis Supabase nos dois arquivos. A `SUPABASE_SERVICE_ROLE_KEY`
 é exclusiva do backend e nunca pode ser exposta em `NEXT_PUBLIC_*`.
 
-O primeiro gerente é criado pelo sistema em `/setup`. Para habilitar essa tela,
-configure `INITIAL_SETUP_TOKEN` somente no ambiente do backend hospedado. Não é
-necessário criar usuários manualmente no Supabase Dashboard nem manter banco,
-Docker ou computador local ligados em produção.
+O cadastro do primeiro gerente e dos demais usuários será implementado em uma
+etapa posterior pelo painel autenticado. Não é necessário manter banco, Docker
+ou computador local ligados em produção.
 
 ## Desenvolvimento
 

@@ -8,7 +8,6 @@ API está disponível em `/api/v1`.
 | Método | Rota | Uso | Autenticação |
 |---|---|---|---|
 | `GET` | `/health` | Verificar disponibilidade da API | Não |
-| `POST` | `/api/v1/onboarding/bootstrap` | Criar o primeiro gerente, loja e vínculos no Supabase Cloud | Token inicial do servidor |
 | `GET` | `/api/v1/products?store_id={id}` | Listar produtos ativos da loja | Bearer token |
 | `POST` | `/api/v1/products` | Cadastrar produto no catálogo | Bearer token de gestor |
 | `GET` | `/api/v1/requisitions` | Listar solicitações visíveis conforme o perfil e a loja | Bearer token |
@@ -27,13 +26,6 @@ API está disponível em `/api/v1`.
 | `GET` | `/api/v1/purchase-orders?store_id={id}` | Listar pedidos da loja | Bearer token de membro |
 | `POST` | `/api/v1/purchase-orders` | Criar pedido em rascunho | Bearer token de gestor |
 | `POST` | `/api/v1/purchase-orders/{id}/confirm` | Liberar pedido para recebimento | Bearer token de gestor |
-
-O onboarding inicial é chamado pela tela `/setup`. Ele exige o header
-`X-Initial-Setup-Token`, comparado no backend com `INITIAL_SETUP_TOKEN`, e só
-funciona enquanto não existir usuário em `public.users`. O backend cria o
-usuário no Supabase Auth e os registros de aplicação usando a service role; a
-chave nunca chega ao navegador. Depois da primeira execução, a rota fica
-indisponível para novo cadastro.
 
 O `POST /api/v1/requisitions` recebe:
 

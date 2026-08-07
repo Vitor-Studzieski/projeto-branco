@@ -57,19 +57,3 @@ export type ManagerDecisionCreate = {
   justification?: string | null;
   items: ManagerDecisionItemCreate[];
 };
-
-export type BootstrapFirstManager = {
-  name: string;
-  email: string;
-  password: string;
-  store_name: string;
-  setup_token: string;
-};
-
-export type BootstrapResult = {
-  user_id: string;
-  store_id: string;
-  email: string;
-  store_name: string;
-  message: string;
-};

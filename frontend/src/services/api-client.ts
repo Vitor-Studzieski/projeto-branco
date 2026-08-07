@@ -1,7 +1,5 @@
 import { createClient as createSupabaseClient } from "../integrations/supabase/client";
 import type {
-  BootstrapFirstManager,
-  BootstrapResult,
   RequisitionCreate,
   RequisitionRead,
   ManagerDecisionCreate,
@@ -159,36 +157,4 @@ export function registerReceipt(payload: ReceiptCreate) {
     headers: { "Idempotency-Key": crypto.randomUUID() },
     body: JSON.stringify(payload),
   });
-}
-
-export async function bootstrapFirstManager(
-  payload: BootstrapFirstManager,
-): Promise<BootstrapResult> {
-  const response = await fetch(`${getApiUrl()}/v1/onboarding/bootstrap`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "X-Initial-Setup-Token": payload.setup_token,
-    },
-    body: JSON.stringify({
-      name: payload.name,
-      email: payload.email,
-      password: payload.password,
-      store_name: payload.store_name,
-    }),
-  });
-
-  if (!response.ok) {
-    let message = `A API retornou HTTP ${response.status}.`;
-    try {
-      const body = (await response.json()) as { detail?: string };
-      if (body.detail) message = body.detail;
-    } catch {
-      // Mantém a mensagem HTTP quando a resposta não é JSON.
-    }
-    throw new ApiError(message, response.status);
-  }
-
-  return (await response.json()) as BootstrapResult;
 }

@@ -22,7 +22,6 @@ FRONTEND_ORIGIN=http://localhost:3000
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_PUBLISHABLE_KEY=<publishable-key>
 SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
-INITIAL_SETUP_TOKEN=<token-secreto-do-primeiro-acesso>
 ```
 
 Frontend mínimo:
@@ -36,9 +35,6 @@ NEXT_PUBLIC_API_URL=http://localhost:8000/api
 `SUPABASE_SERVICE_ROLE_KEY` não pode começar com `NEXT_PUBLIC_`, não deve ser
 copiada para o frontend e não deve ser versionada. `SENTRY_DSN` é opcional e
 pode permanecer vazio enquanto observabilidade não estiver habilitada.
-`INITIAL_SETUP_TOKEN` também é exclusivo do backend: ele protege a criação
-única do primeiro gerente e nunca deve ser colocado em uma variável
-`NEXT_PUBLIC_*`.
 
 ## Primeira configuração do banco Cloud
 
@@ -51,20 +47,15 @@ pode permanecer vazio enquanto observabilidade não estiver habilitada.
 5. Execute `supabase/migrations/20260806130000_inventory_count_workflow.sql`.
 6. Execute `supabase/migrations/20260806140000_receiving_workflow.sql`.
 7. Confirme as tabelas, grants, policies e RPCs no Dashboard.
-8. No único projeto Vercel Services, configure `INITIAL_SETUP_TOKEN` como
-   secret do ambiente do backend.
-9. No serviço frontend, configure `NEXT_PUBLIC_API_URL=/api` e as duas
-   variáveis públicas do Supabase. Não configure `INITIAL_SETUP_TOKEN` no
-   frontend.
-10. Abra `/setup` pelo domínio único e crie o primeiro gerente pelo formulário do
-sistema. O backend criará o usuário no Supabase Auth e todos os vínculos
-necessários no banco Cloud.
+8. No serviço frontend, configure `NEXT_PUBLIC_API_URL=/api` e as duas
+   variáveis públicas do Supabase.
+9. Valide `/health`, `/login` e o fluxo autenticado com um usuário de
+   desenvolvimento já provisionado no ambiente controlado.
 
 Como alternativa aos passos 4–6, se a migration inicial já estiver aplicada,
 execute uma única vez o arquivo auxiliar
 `supabase/sql/20260806150000_cloud_workflows.sql`. Ele não inclui a migration
 inicial e não deve ser executado junto com os três arquivos individuais.
 
-Não crie esse usuário manualmente em **Authentication → Users** nem execute SQL
-manual para vinculá-lo. O roteiro completo está em
-[onboarding inicial](../../supabase/seed/README.md).
+O cadastro do primeiro gerente dentro do sistema será implementado em etapa
+posterior. Não há, neste momento, uma tela ou endpoint de onboarding inicial.

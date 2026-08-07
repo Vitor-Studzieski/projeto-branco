@@ -8,8 +8,8 @@
 
 > **Decisões de implementação:** frontend Next.js, API Python/FastAPI integrada no mesmo projeto de aplicação e Supabase como plataforma de PostgreSQL, Auth e Storage. O estoque será mantido por movimentações imutáveis em **unidades**; caixas são apenas a forma de compra. Previsões do MVP serão calculadas no backend Python.
 
-> **Implementado nesta versão:** onboarding do primeiro gerente, cadastro e
-> gestão de usuários por papel, contagem mensal com fechamento transacional e
+> **Implementado nesta versão:** cadastro e gestão de usuários por papel,
+> contagem mensal com fechamento transacional e
 > conferência de recebimento com entrada das unidades aceitas no estoque. As
 > migrations correspondentes ficam em `supabase/migrations/` e precisam ser
 > executadas no SQL Editor do Supabase Cloud.
@@ -519,7 +519,7 @@ Supabase Cloud.
 
 | Serviço | Variáveis obrigatórias |
 |---|---|
-| Projeto Vercel — serviço backend | `APP_ENV`, `API_PUBLIC_URL`, `FRONTEND_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `INITIAL_SETUP_TOKEN` |
+| Projeto Vercel — serviço backend | `APP_ENV`, `API_PUBLIC_URL`, `FRONTEND_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 | Projeto Vercel — serviço frontend | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL=/api` |
 | Supabase Cloud | URL, publishable key e service role configuradas no ambiente correto; nunca versionar chaves |
 
@@ -888,8 +888,6 @@ desenvolvimento.
 
 ### Autenticação e provisionamento
 
-O primeiro gestor é criado pela tela `/setup`, que chama `POST /api/v1/onboarding/bootstrap`. O backend valida um `INITIAL_SETUP_TOKEN` mantido somente no ambiente do servidor e usa a API administrativa do Supabase para criar o usuário no Auth, a primeira loja, o perfil em `public.users` e o vínculo `manager` em `public.user_store_roles`. A operação só é aceita enquanto não existir usuário de aplicação e não há criação manual no Dashboard ou por SQL. A `service_role` nunca chega ao navegador.
-
 O frontend usa o fluxo PKCE/SSR do Supabase, mantém a sessão em cookies seguros e encaminha o access token à API FastAPI. O backend valida a assinatura/claims do token e usa o `auth.uid()` da sessão para as consultas com RLS. Dados de autorização ficam em `user_store_roles` ou `app_metadata` controlado pelo servidor; nunca em `user_metadata` editável pelo usuário.
 
 `POST /api/v1/users` recebe `name`, `email`, `role` (`kitchen`, `manager` ou `receiving`) e cria o usuário no Supabase Auth e o vínculo de perfil em operação controlada. Se o vínculo falhar, o usuário Auth recém-criado é removido pelo fluxo administrativo do servidor e a operação é auditada. A pessoa usa o fluxo de confirmação/troca de senha do Supabase. O gestor não pode desativar ou remover o perfil do último gestor ativo da loja. Recuperação de senha usa o fluxo do Supabase Auth e fica sujeita à configuração de e-mail/SMTP do projeto.
@@ -1092,7 +1090,7 @@ A versão inicial será aceita quando as jornadas de solicitação, decisão, pe
 |---|---|
 | Nome do projeto | Controle de Embalagens da Rotisseria |
 | Stack | Next.js App Router + TypeScript no frontend; Python + FastAPI + `supabase-py`; Supabase Cloud PostgreSQL/Auth/Storage |
-| Usuário inicial | Criado pelo fluxo `/setup`, com token de configuração no backend; a operação cria Auth, loja, perfil e vínculo de gerente no Supabase Cloud |
+| Usuário inicial | Provisionamento pelo painel autenticado será implementado posteriormente |
 | Senhas | Gerenciadas pelo Supabase Auth; recuperação usa o fluxo do Supabase e requer configuração de e-mail/SMTP |
 | Sessão | Access/refresh token do Supabase, SSR com cookies seguros no frontend e Bearer token para a API |
 | Contagem | Mensal, aberta no primeiro dia útil e encerrada até o terceiro dia útil; permanece editável até o fechamento |
@@ -1116,7 +1114,7 @@ Seguir esta ordem. Não iniciar uma etapa que dependa de dados ou regras ainda n
 | Etapa | Entrega | Só avançar quando |
 |---|---|---|
 | 1. Base do projeto | Repositório com `frontend/`, `backend/`, `.env.example`, lint e testes; Supabase Cloud configurado | Frontend e API sobem; a API responde health check; conexão com o projeto Cloud é validada quando configurada |
-| 2. Banco e autenticação | Migrations SQL, tabelas de usuários/lojas/perfis, onboarding pelo sistema, Supabase Auth, SSR, Bearer token e RLS | Gestor inicial acessa o sistema; cozinha e recebimento não acessam rotas de gestor |
+| 2. Banco e autenticação | Migrations SQL, tabelas de usuários/lojas/perfis, Supabase Auth, SSR, Bearer token e RLS | Usuário provisionado acessa o sistema; cozinha e recebimento não acessam rotas de gestor |
 | 3. Cadastros | Produtos, fornecedor e opções de caixa/preço | Gestor consegue manter catálogo válido; produto sem caixa/preço ativo é bloqueado na compra |
 | 4. Solicitações | PWA da cozinha: rascunho, envio, cancelamento e acompanhamento de status; lista para gestor | Cozinha substitui o pedido por WhatsApp em homologação |
 | 5. Estoque e contagem | Abertura, preenchimento e fechamento de contagem; `inventory_movements`, saldo e autorização por papel | Fechamento gera ajuste de saldo de forma transacional, sem duplicidade |

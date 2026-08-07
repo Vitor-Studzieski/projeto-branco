@@ -36,9 +36,8 @@ uvicorn src.main:app --reload --port 8000
 ```
 
 Preencha as variáveis Supabase no `.env`. A `SUPABASE_SERVICE_ROLE_KEY` é
-reservada para operações administrativas no servidor. Para habilitar a criação
-do primeiro gerente pela tela do sistema, configure também
-`INITIAL_SETUP_TOKEN`; esse segredo nunca deve ir para o frontend.
+reservada para operações administrativas no servidor e nunca deve ir para o
+frontend.
 
 O cliente administrativo está em `src/integrations/supabase/client.py` e é
 criado sob demanda por `get_supabase_admin_client()`. A criação tardia mantém
@@ -54,17 +53,6 @@ pytest
 ruff check .
 ```
 
-## Onboarding inicial
-
-Com as migrations aplicadas no Supabase Cloud e `INITIAL_SETUP_TOKEN`
-configurado no backend, abra `/setup` no frontend. O formulário chama
-`POST /api/v1/onboarding/bootstrap`, e o backend cria o usuário no Supabase
-Auth, a loja, o perfil e o vínculo do gerente no banco Cloud. A operação só é
-aceita enquanto não existir perfil em `public.users`.
-
-Não crie o usuário manualmente no Supabase Dashboard e não execute SQL local
-para fazer o vínculo.
-
 ## Deploy na Vercel
 
 O backend é o serviço `backend` do projeto Vercel Services definido no
@@ -74,13 +62,13 @@ O frontend e a API compartilham o mesmo domínio; as rotas da API continuam em
 `/api/v1`.
 
 No ambiente Production, configure os secrets `SUPABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY`, `FRONTEND_ORIGIN` e `INITIAL_SETUP_TOKEN` no
-projeto Vercel. Nunca coloque esses valores em `NEXT_PUBLIC_*`.
+`SUPABASE_SERVICE_ROLE_KEY` e `FRONTEND_ORIGIN` no projeto Vercel. Nunca
+coloque esses valores em `NEXT_PUBLIC_*`.
 
 ## Estado atual
 
-A API possui `GET /health`, onboarding, catálogo, solicitações e decisão do
-gestor. Também estão implementados os módulos de usuários (`/api/v1/users`),
+A API possui `GET /health`, catálogo, solicitações e decisão do gestor. Também
+estão implementados os módulos de usuários (`/api/v1/users`),
 contagem mensal (`/api/v1/inventory-counts`) e recebimento
 (`/api/v1/receiving`), além da criação e confirmação de pedidos
 (`/api/v1/purchase-orders`). As operações que alteram estoque usam as RPCs

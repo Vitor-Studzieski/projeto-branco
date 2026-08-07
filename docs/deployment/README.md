@@ -52,7 +52,6 @@ FRONTEND_ORIGIN=https://<dominio-do-projeto-vercel>
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_PUBLISHABLE_KEY=<publishable-key>
 SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
-INITIAL_SETUP_TOKEN=<token-secreto-do-primeiro-acesso>
 
 # Frontend — valores públicos
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
@@ -60,29 +59,22 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
 NEXT_PUBLIC_API_URL=/api
 ```
 
-`SUPABASE_SERVICE_ROLE_KEY` e `INITIAL_SETUP_TOKEN` nunca devem ser enviados
-ao frontend, versionados no GitHub ou colocados em variáveis `NEXT_PUBLIC_*`.
+`SUPABASE_SERVICE_ROLE_KEY` nunca deve ser enviada ao frontend, versionada no
+GitHub ou colocada em variáveis `NEXT_PUBLIC_*`.
 O frontend usa `/api` para chamar o backend no mesmo domínio, evitando uma
 segunda URL pública e configuração de CORS entre projetos.
 
 ## Primeiro acesso
 
-Depois de aplicar a migration inicial no projeto Supabase Cloud e publicar o
-projeto Vercel:
-
-1. Configure `INITIAL_SETUP_TOKEN` no projeto Vercel.
-2. Acesse `/setup` pelo domínio único da aplicação.
-3. Crie o primeiro gerente pelo formulário.
-4. Após a conclusão, a rota de bootstrap não aceitará novo cadastro.
-
-O usuário é criado pelo backend através da API administrativa do Supabase; não
-é necessário cadastrá-lo manualmente no Dashboard.
+O fluxo de cadastro do primeiro gerente será implementado posteriormente no
+painel autenticado. Até lá, a tela de login depende de uma conta existente no
+Supabase Auth e dos vínculos correspondentes no banco.
 
 ## Fluxo de publicação
 
 1. Faça push na branch `main` do GitHub.
 2. A Vercel cria um deploy do projeto único e constrói os dois serviços.
-3. Valide `/health`, `/login`, `/setup` e o fluxo autenticado.
+3. Valide `/health`, `/login` e o fluxo autenticado.
 4. Em caso de falha, consulte os logs do deploy e faça rollback pela Vercel.
 
 O guia oficial de configuração de múltiplos serviços no mesmo projeto está em

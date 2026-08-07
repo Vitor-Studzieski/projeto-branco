@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { createClient } from "../../integrations/supabase/client";
@@ -70,7 +69,6 @@ export default function LoginPage() {
         </form>
 
         <p className="auth-footnote">As contas são gerenciadas pelo Supabase Auth.</p>
-        <p className="auth-footnote"><Link className="auth-link" href="/setup">Primeira configuração do sistema</Link></p>
       </section>
     </main>
   );

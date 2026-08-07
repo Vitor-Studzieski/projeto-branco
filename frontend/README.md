@@ -44,11 +44,9 @@ Copie `.env.example` para `.env.local` e preencha:
 
 A service role do Supabase nunca deve chegar ao frontend.
 
-Com o backend configurado, a rota pública `/setup` permite criar o primeiro
-gerente pelo sistema. O token informado nessa tela é enviado somente para a API
-como `X-Initial-Setup-Token`; ele não é armazenado nem configurado como
-variável `NEXT_PUBLIC_*`. O backend é quem grava Auth e perfil no Supabase
-Cloud.
+O cadastro do primeiro gerente será implementado posteriormente pelo painel
+autenticado. Atualmente, o frontend oferece login e os módulos operacionais para
+usuários já provisionados no Supabase Auth.
 
 ## Comandos
 

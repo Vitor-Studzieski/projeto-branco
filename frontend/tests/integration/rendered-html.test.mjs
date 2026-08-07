@@ -72,10 +72,3 @@ test("protects the dashboard when there is no authenticated session", async () =
   assert.ok([301, 302, 303, 307, 308].includes(response.status));
   assert.match(response.headers.get("location") ?? "", /\/login/);
 });
-
-test("keeps the initial setup screen public", async () => {
-  const response = await fetch(`${baseUrl}/setup`);
-
-  assert.equal(response.status, 200);
-  assert.match(await response.text(), /Criar gerente inicial/);
-});
