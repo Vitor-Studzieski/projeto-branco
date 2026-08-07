@@ -48,12 +48,15 @@ pode permanecer vazio enquanto observabilidade não estiver habilitada.
    `supabase/migrations/20260805003941_initial_schema.sql`.
 4. Execute também o conteúdo de
    `supabase/migrations/20260806120000_manager_decisions.sql`.
-5. Confirme as tabelas, grants, policies e a função de decisão no Dashboard.
-6. No único projeto Vercel Services, configure `INITIAL_SETUP_TOKEN` como
+5. Execute `supabase/migrations/20260806130000_inventory_count_workflow.sql`.
+6. Execute `supabase/migrations/20260806140000_receiving_workflow.sql`.
+7. Confirme as tabelas, grants, policies e RPCs no Dashboard.
+8. No único projeto Vercel Services, configure `INITIAL_SETUP_TOKEN` como
    secret do ambiente do backend.
-7. No único projeto Vercel Services, configure `NEXT_PUBLIC_API_URL=/api` e
-   `INITIAL_SETUP_TOKEN` nos ambientes corretos.
-8. Abra `/setup` pelo domínio único e crie o primeiro gerente pelo formulário do
+9. No serviço frontend, configure `NEXT_PUBLIC_API_URL=/api` e as duas
+   variáveis públicas do Supabase. Não configure `INITIAL_SETUP_TOKEN` no
+   frontend.
+10. Abra `/setup` pelo domínio único e crie o primeiro gerente pelo formulário do
    sistema. O backend criará o usuário no Supabase Auth e todos os vínculos
    necessários no banco Cloud.
 

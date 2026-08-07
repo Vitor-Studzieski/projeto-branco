@@ -2,11 +2,17 @@
 ## Sistema de Controle de Estoque e Compras de Embalagens da Rotisseria
 
 **Status:** Pronta para desenvolvimento do MVP  
-**Versão:** 1.1.0  
+**Versão:** 1.2.0
 **Data:** 04/08/2026  
 **Escopo atual:** Loja 1 — cozinha/rotisseria, gestor/comprador e time de recebimento  
 
 > **Decisões de implementação:** frontend Next.js, API Python/FastAPI integrada no mesmo projeto de aplicação e Supabase como plataforma de PostgreSQL, Auth e Storage. O estoque será mantido por movimentações imutáveis em **unidades**; caixas são apenas a forma de compra. Previsões do MVP serão calculadas no backend Python.
+
+> **Implementado nesta versão:** onboarding do primeiro gerente, cadastro e
+> gestão de usuários por papel, contagem mensal com fechamento transacional e
+> conferência de recebimento com entrada das unidades aceitas no estoque. As
+> migrations correspondentes ficam em `supabase/migrations/` e precisam ser
+> executadas no SQL Editor do Supabase Cloud.
 
 ---
 
@@ -1113,17 +1119,17 @@ Seguir esta ordem. Não iniciar uma etapa que dependa de dados ou regras ainda n
 | 2. Banco e autenticação | Migrations SQL, tabelas de usuários/lojas/perfis, onboarding pelo sistema, Supabase Auth, SSR, Bearer token e RLS | Gestor inicial acessa o sistema; cozinha e recebimento não acessam rotas de gestor |
 | 3. Cadastros | Produtos, fornecedor e opções de caixa/preço | Gestor consegue manter catálogo válido; produto sem caixa/preço ativo é bloqueado na compra |
 | 4. Solicitações | PWA da cozinha: rascunho, envio, cancelamento e acompanhamento de status; lista para gestor | Cozinha substitui o pedido por WhatsApp em homologação |
-| 5. Estoque e contagem | Abertura, preenchimento e fechamento de contagem; `inventory_movements`, saldo e auditoria | Fechamento gera ajuste e consumo de forma transacional, sem duplicidade |
+| 5. Estoque e contagem | Abertura, preenchimento e fechamento de contagem; `inventory_movements`, saldo e autorização por papel | Fechamento gera ajuste de saldo de forma transacional, sem duplicidade |
 | 6. Previsão e recomendação | Média móvel ponderada, cobertura, estoque de segurança e otimização de caixas | Gestor visualiza cálculo, insumos e bloqueios de cada recomendação |
 | 7. Decisão e compras | Decisão por item, pedido ao fornecedor, estados e histórico de custos | Solicitação aprovada é convertida em pedido com origem auditável |
-| 8. Recebimento | Conferência integral/parcial, divergências, idempotência e entrada no estoque | Recebimento atualiza saldo apenas pelas unidades aceitas |
+| 8. Recebimento | Conferência integral/parcial, divergências e entrada no estoque | Recebimento atualiza saldo apenas pelas unidades aceitas |
 | 9. Acabamento operacional | Notificações internas, PWA offline para rascunhos/contagem, acessibilidade e observabilidade | Fluxos operacionais funcionam em celular, tablet e computador |
 | 10. Homologação e produção | Importação CSV, testes E2E, backup/restauração, treinamento e deploy | Checklist de release completo e jornadas executadas sem intervenção no banco |
 
 ## Ordem prática de trabalho
 
 1. Implementar as etapas 1 e 2 no backend antes de criar telas de negócio.
-2. Nas etapas 3 a 8, entregar cada recurso completo: migration, API, autorização, auditoria, testes e tela correspondente.
+2. Nas etapas 3 a 8, entregar cada recurso completo: migration, API, autorização, testes e tela correspondente. As etapas de usuários, contagem e recebimento já possuem essa primeira implementação.
 3. Começar a previsão somente depois que a contagem e as movimentações de estoque estiverem confiáveis.
 4. Não liberar pedido ou recebimento sem idempotência, RPC transacional e RLS testados.
 5. Tratar a etapa 10 como condição para uso real na Loja 1, não como trabalho opcional.

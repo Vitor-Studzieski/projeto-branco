@@ -13,6 +13,13 @@ A migration complementar da decisão do gestor está em:
 supabase/migrations/20260806120000_manager_decisions.sql
 ```
 
+As operações transacionais de contagem e recebimento estão em:
+
+```text
+supabase/migrations/20260806130000_inventory_count_workflow.sql
+supabase/migrations/20260806140000_receiving_workflow.sql
+```
+
 Ela é a fonte de verdade do schema inicial do MVP. O modelo cobre:
 
 - identidade e autorização por loja: `users`, `roles`, `stores` e
@@ -42,7 +49,14 @@ Ela é a fonte de verdade do schema inicial do MVP. O modelo cobre:
 O banco é executado exclusivamente no Supabase Cloud. Para aplicar as
 migrations, abra o **SQL Editor** do projeto e execute os arquivos em ordem:
 primeiro `20260805003941_initial_schema.sql`, depois
-`20260806120000_manager_decisions.sql`.
+`20260806120000_manager_decisions.sql`,
+`20260806130000_inventory_count_workflow.sql` e, por último,
+`20260806140000_receiving_workflow.sql`.
+
+A migration de contagem adiciona `counted_at`, abre os itens ativos do mês e
+fecha a contagem gerando o ajuste no livro-razão. A migration de recebimento
+valida a conferência, registra avarias, atualiza o status do pedido e lança
+somente as unidades aceitas no estoque.
 
 Não usamos Supabase CLI, Docker, banco local ou `supabase link` neste projeto.
 

@@ -7,6 +7,9 @@ import type {
   ManagerDecisionCreate,
 } from "../types/requisitions";
 import type { ProductCreate, ProductRead } from "../types/catalog";
+import type { InventoryCountRead } from "../types/inventory";
+import type { PurchaseOrderRead, ReceiptCreate, ReceiptRead } from "../types/receiving";
+import type { UserCreate, UserRead, UserUpdate } from "../types/users";
 
 export class ApiError extends Error {
   status: number;
@@ -91,6 +94,69 @@ export function listProducts(storeId: string) {
 export function createProduct(payload: ProductCreate) {
   return apiFetch<ProductRead>("/v1/products", {
     method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function listUsers(storeId: string) {
+  return apiFetch<UserRead[]>(`/v1/users?store_id=${encodeURIComponent(storeId)}`);
+}
+
+export function createUser(payload: UserCreate) {
+  return apiFetch<UserRead>("/v1/users", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateUser(userId: string, storeId: string, payload: UserUpdate) {
+  return apiFetch<UserRead>(
+    `/v1/users/${userId}?store_id=${encodeURIComponent(storeId)}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+  );
+}
+
+export function getCurrentInventoryCount(storeId: string) {
+  return apiFetch<InventoryCountRead | null>(
+    `/v1/inventory-counts/current?store_id=${encodeURIComponent(storeId)}`,
+  );
+}
+
+export function openInventoryCount(storeId: string, referenceMonth: string) {
+  return apiFetch<InventoryCountRead>("/v1/inventory-counts", {
+    method: "POST",
+    body: JSON.stringify({ store_id: storeId, reference_month: referenceMonth }),
+  });
+}
+
+export function updateInventoryCountItem(
+  countId: string,
+  productId: string,
+  payload: { counted_units: number; notes: string | null },
+) {
+  return apiFetch<InventoryCountRead>(
+    `/v1/inventory-counts/${countId}/items/${productId}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+  );
+}
+
+export function closeInventoryCount(countId: string) {
+  return apiFetch<InventoryCountRead>(`/v1/inventory-counts/${countId}/close`, {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+  });
+}
+
+export function listReceivingOrders(storeId: string) {
+  return apiFetch<PurchaseOrderRead[]>(
+    `/v1/receiving/orders?store_id=${encodeURIComponent(storeId)}`,
+  );
+}
+
+export function registerReceipt(payload: ReceiptCreate) {
+  return apiFetch<ReceiptRead>("/v1/receiving/receipts", {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
     body: JSON.stringify(payload),
   });
 }

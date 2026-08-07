@@ -79,9 +79,10 @@ projeto Vercel. Nunca coloque esses valores em `NEXT_PUBLIC_*`.
 
 ## Estado atual
 
-A API possui `GET /health`, o catálogo autenticado em `/api/v1/products` e o
-fluxo de solicitações em `/api/v1/requisitions`, incluindo envio e decisão do
-gestor. O cadastro de produto é restrito ao papel `manager`, enquanto a
-consulta respeita a loja vinculada ao usuário. As decisões usam a RPC
-transacional da migration complementar; compras, recebimento e previsão serão
-implementados incrementalmente sobre essa base.
+A API possui `GET /health`, onboarding, catálogo, solicitações e decisão do
+gestor. Também estão implementados os módulos de usuários (`/api/v1/users`),
+contagem mensal (`/api/v1/inventory-counts`) e recebimento
+(`/api/v1/receiving`), além da criação e confirmação de pedidos
+(`/api/v1/purchase-orders`). As operações que alteram estoque usam as RPCs
+transacionais das migrations de contagem e recebimento; o frontend acompanha
+esses fluxos no dashboard.

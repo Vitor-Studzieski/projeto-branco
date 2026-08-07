@@ -12,12 +12,23 @@ from ...integrations.supabase.client import (
     get_supabase_admin_client,
 )
 from ...repositories.catalog import CatalogRepository, SupabaseCatalogRepository
+from ...repositories.inventory import InventoryRepository, SupabaseInventoryRepository
+from ...repositories.purchase_orders import (
+    PurchaseOrderRepository,
+    SupabasePurchaseOrderRepository,
+)
+from ...repositories.receiving import ReceivingRepository, SupabaseReceivingRepository
 from ...repositories.requisitions import (
     RequisitionRepository,
     SupabaseRequisitionRepository,
 )
+from ...repositories.users import SupabaseUserRepository, UserRepository
 from ...services.catalog import CatalogService
+from ...services.inventory import InventoryService
+from ...services.purchase_orders import PurchaseOrderService
+from ...services.receiving import ReceivingService
 from ...services.requisitions import RequisitionService
+from ...services.users import UserService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -71,3 +82,43 @@ def get_catalog_service(
     repository: CatalogRepository = Depends(get_catalog_repository),  # noqa: B008
 ) -> CatalogService:
     return CatalogService(repository)
+
+
+def get_user_repository() -> UserRepository:
+    return SupabaseUserRepository(get_supabase_admin_client())
+
+
+def get_user_service(
+    repository: UserRepository = Depends(get_user_repository),  # noqa: B008
+) -> UserService:
+    return UserService(repository)
+
+
+def get_inventory_repository() -> InventoryRepository:
+    return SupabaseInventoryRepository(get_supabase_admin_client())
+
+
+def get_inventory_service(
+    repository: InventoryRepository = Depends(get_inventory_repository),  # noqa: B008
+) -> InventoryService:
+    return InventoryService(repository)
+
+
+def get_receiving_repository() -> ReceivingRepository:
+    return SupabaseReceivingRepository(get_supabase_admin_client())
+
+
+def get_receiving_service(
+    repository: ReceivingRepository = Depends(get_receiving_repository),  # noqa: B008
+) -> ReceivingService:
+    return ReceivingService(repository)
+
+
+def get_purchase_order_repository() -> PurchaseOrderRepository:
+    return SupabasePurchaseOrderRepository(get_supabase_admin_client())
+
+
+def get_purchase_order_service(
+    repository: PurchaseOrderRepository = Depends(get_purchase_order_repository),  # noqa: B008
+) -> PurchaseOrderService:
+    return PurchaseOrderService(repository)

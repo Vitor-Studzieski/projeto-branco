@@ -64,7 +64,9 @@ Cloud.
 
 `src/features/dashboard/dashboard-page.tsx` contém a visão geral com autenticação
 Supabase, consulta do catálogo, cadastro de produtos para o gestor e criação de
-solicitações pela API FastAPI. A tela de login está em
+solicitações pela API FastAPI. Os módulos `features/users`,
+`features/inventory` e `features/receiving` implementam gestão de acessos,
+contagem mensal e conferência de pedidos. A tela de login está em
 `src/features/auth/login-page.tsx`; o `src/proxy.ts` protege as rotas e mantém
 os cookies da sessão atualizados.
 

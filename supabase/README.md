@@ -16,7 +16,10 @@ supabase/
 O schema inicial está em
 `supabase/migrations/20260805003941_initial_schema.sql`. A decisão transacional
 do gestor foi adicionada em
-`supabase/migrations/20260806120000_manager_decisions.sql`. O conjunto cria:
+`supabase/migrations/20260806120000_manager_decisions.sql`. As transações de
+contagem e recebimento estão em
+`20260806130000_inventory_count_workflow.sql` e
+`20260806140000_receiving_workflow.sql`.
 
 - autenticação de aplicação (`users`, `roles`, `stores`, `user_store_roles`);
 - produtos, fornecedores e opções de embalagem;
@@ -45,7 +48,9 @@ Para aplicar uma migration:
    `supabase/migrations/20260805003941_initial_schema.sql`.
 4. Em uma nova query, copie e execute
    `supabase/migrations/20260806120000_manager_decisions.sql`.
-5. Confirme as tabelas e a função em **Table Editor** e as policies em **Authentication →
+5. Execute `supabase/migrations/20260806130000_inventory_count_workflow.sql`.
+6. Execute `supabase/migrations/20260806140000_receiving_workflow.sql`.
+7. Confirme as tabelas, as RPCs em **Database → Functions** e as policies em **Authentication →
    Policies**.
 
 As migrations continuam versionadas no repositório como histórico e fonte de

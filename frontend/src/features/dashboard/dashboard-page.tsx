@@ -16,6 +16,9 @@ import {
   getCurrentStore,
 } from "../../services/catalog-service";
 import DecisionModal from "../requisitions/decision-modal";
+import InventoryCountPanel from "../inventory/inventory-count-panel";
+import ReceivingPanel from "../receiving/receiving-panel";
+import UserManagementPanel from "../users/user-management-panel";
 import type { ProductRead } from "../../types/catalog";
 import type { RequisitionRead, RequisitionStatus } from "../../types/requisitions";
 
@@ -37,6 +40,7 @@ const navigation = [
   { label: "Estoque", icon: "◫" },
   { label: "Contagem mensal", icon: "✓" },
   { label: "Pedidos", icon: "↗" },
+  { label: "Usuários", icon: "♙" },
 ];
 
 function statusPresentation(status: RequisitionStatus): Pick<DashboardRequest, "status" | "tone"> {
@@ -266,7 +270,7 @@ export default function Home() {
 
         <nav className="main-nav" aria-label="Navegação principal">
           <span className="nav-label">Menu principal</span>
-          {navigation.map((item) => (
+          {navigation.filter((item) => item.label !== "Usuários" || isManager).map((item) => (
             <button
               className={`nav-item ${active === item.label ? "active" : ""}`}
               key={item.label}
@@ -320,6 +324,10 @@ export default function Home() {
           </div>
 
           {authError ? <div className="integration-banner" role="status">{authError}</div> : null}
+
+          {active === "Contagem mensal" ? <InventoryCountPanel storeId={storeId ?? ""} /> : null}
+          {active === "Pedidos" ? <ReceivingPanel storeId={storeId ?? ""} /> : null}
+          {active === "Usuários" && isManager ? <UserManagementPanel storeId={storeId ?? ""} /> : null}
 
           {!products.length ? <div className="notice-banner">
             <div className="notice-symbol">!</div>
