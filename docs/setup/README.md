@@ -57,8 +57,13 @@ pode permanecer vazio enquanto observabilidade não estiver habilitada.
    variáveis públicas do Supabase. Não configure `INITIAL_SETUP_TOKEN` no
    frontend.
 10. Abra `/setup` pelo domínio único e crie o primeiro gerente pelo formulário do
-   sistema. O backend criará o usuário no Supabase Auth e todos os vínculos
-   necessários no banco Cloud.
+sistema. O backend criará o usuário no Supabase Auth e todos os vínculos
+necessários no banco Cloud.
+
+Como alternativa aos passos 4–6, se a migration inicial já estiver aplicada,
+execute uma única vez o arquivo auxiliar
+`supabase/sql/20260806150000_cloud_workflows.sql`. Ele não inclui a migration
+inicial e não deve ser executado junto com os três arquivos individuais.
 
 Não crie esse usuário manualmente em **Authentication → Users** nem execute SQL
 manual para vinculá-lo. O roteiro completo está em

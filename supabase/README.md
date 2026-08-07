@@ -53,6 +53,12 @@ Para aplicar uma migration:
 7. Confirme as tabelas, as RPCs em **Database → Functions** e as policies em **Authentication →
    Policies**.
 
+Como a migration inicial já foi executada neste projeto, também é possível
+executar em uma única consulta o arquivo auxiliar
+`supabase/sql/20260806150000_cloud_workflows.sql`. Ele reúne as três migrations
+pendentes: decisão do gestor, contagem e recebimento. Não execute o arquivo
+auxiliar junto com essas três migrations individuais.
+
 As migrations continuam versionadas no repositório como histórico e fonte de
 verdade. Qualquer alteração futura deve ser adicionada a um novo arquivo de
 migration e também executada no SQL Editor do projeto Cloud.

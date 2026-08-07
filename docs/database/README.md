@@ -58,6 +58,10 @@ fecha a contagem gerando o ajuste no livro-razão. A migration de recebimento
 valida a conferência, registra avarias, atualiza o status do pedido e lança
 somente as unidades aceitas no estoque.
 
+Para facilitar a aplicação manual no projeto que já possui a migration inicial,
+o arquivo `supabase/sql/20260806150000_cloud_workflows.sql` reúne essas três
+migrations pendentes em uma única consulta.
+
 Não usamos Supabase CLI, Docker, banco local ou `supabase link` neste projeto.
 
 Antes do primeiro uso, configure `INITIAL_SETUP_TOKEN` no backend e use a tela
