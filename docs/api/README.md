@@ -53,6 +53,13 @@ usuário membro pode consultar os produtos ativos da própria loja; somente o
 papel `manager` pode cadastrar novos produtos. O SKU é normalizado em letras
 maiúsculas e não pode se repetir na mesma loja.
 
+O frontend também oferece ao gestor a importação de catálogo por planilha (`.xlsx`,
+`.xls` ou `.csv`). A leitura ocorre no navegador e, para cada linha válida, usa
+`POST /api/v1/products`. A planilha deve conter as colunas `SKU` e `Nome`; as
+colunas `Prazo de entrega` e `Cobertura de segurança` são opcionais e aceitam
+valores inteiros de 0 a 365 dias. O frontend limita cada importação a 500 linhas
+e ignora SKUs duplicados ou já existentes.
+
 O endpoint de decisão exige todos os itens da solicitação. A API calcula o
 status final (`approved`, `partially_approved` ou `rejected`) e a RPC
 `public.decide_requisition` grava a decisão, seus itens e a transição da

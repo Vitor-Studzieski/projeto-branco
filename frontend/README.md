@@ -48,6 +48,16 @@ O cadastro do primeiro gerente será implementado posteriormente pelo painel
 autenticado. Atualmente, o frontend oferece login e os módulos operacionais para
 usuários já provisionados no Supabase Auth.
 
+## Importação do catálogo
+
+O botão principal do gestor abre a importação de planilhas `.xlsx`, `.xls` ou
+`.csv`. A primeira linha deve conter `SKU` e `Nome`; também podem ser usadas as
+colunas opcionais `Prazo de entrega` e `Cobertura de segurança`, ambas em dias.
+
+O navegador lê o arquivo localmente, mostra uma pré-visualização e ignora linhas
+inválidas ou SKUs já cadastrados. Até 500 produtos podem ser importados por vez;
+cada produto válido é enviado ao endpoint autenticado de catálogo.
+
 ## Comandos
 
 | Comando | Finalidade |

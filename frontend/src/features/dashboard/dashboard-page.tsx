@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { createClient as createSupabaseClient } from "../../integrations/supabase/client";
 import {
+  ApiError,
   createProduct,
   createRequisition,
   listProducts,
@@ -17,6 +18,10 @@ import {
 } from "../../services/catalog-service";
 import DecisionModal from "../requisitions/decision-modal";
 import InventoryCountPanel from "../inventory/inventory-count-panel";
+import ProductImportModal, {
+  type ProductImportResult,
+  type ProductImportRow,
+} from "../catalog/product-import-modal";
 import ReceivingPanel from "../receiving/receiving-panel";
 import UserManagementPanel from "../users/user-management-panel";
 import type { ProductRead } from "../../types/catalog";
@@ -110,6 +115,7 @@ export default function Home() {
   const [active, setActive] = useState("Visão geral");
   const [showRequest, setShowRequest] = useState(false);
   const [showProductForm, setShowProductForm] = useState(false);
+  const [showImportForm, setShowImportForm] = useState(false);
   const [displayName, setDisplayName] = useState("Usuário");
   const [storeName, setStoreName] = useState("Loja 1");
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -267,6 +273,48 @@ export default function Home() {
     }
   }
 
+  async function handleImportProducts(rows: ProductImportRow[]): Promise<ProductImportResult> {
+    if (!storeId) throw new Error("A loja atual não está disponível.");
+
+    const created: ProductRead[] = [];
+    const failed: ProductImportResult["failed"] = [];
+    let skipped = 0;
+
+    for (const row of rows) {
+      try {
+        const product = await createProduct({
+          store_id: storeId,
+          sku: row.sku,
+          name: row.name,
+          ...(row.reorder_lead_time_days === undefined
+            ? {}
+            : { reorder_lead_time_days: row.reorder_lead_time_days }),
+          ...(row.safety_coverage_days === undefined
+            ? {}
+            : { safety_coverage_days: row.safety_coverage_days }),
+        });
+        created.push(product);
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 409) {
+          skipped += 1;
+          continue;
+        }
+        failed.push({
+          rowNumber: row.rowNumber,
+          sku: row.sku,
+          message: cause instanceof Error ? cause.message : "Não foi possível cadastrar esta linha.",
+        });
+      }
+    }
+
+    if (created.length) {
+      setProducts((current) => [...current, ...created].sort((a, b) => a.name.localeCompare(b.name)));
+      setSelectedProductId((current) => current || created[0].id);
+    }
+
+    return { created: created.length, skipped, failed };
+  }
+
   function handleDecisionSaved(updated: RequisitionRead) {
     setPendingRequisitions((current) => current.filter((item) => item.id !== updated.id));
     setRecentRequests((current) => [
@@ -343,9 +391,15 @@ export default function Home() {
               <h1>Bom dia, {displayName} <span>✦</span></h1>
               <p className="intro">Aqui está o resumo do controle de embalagens da cozinha.</p>
             </div>
-            <button className="primary-button" onClick={() => setShowRequest(true)} type="button">
-              <span>＋</span> Fazer solicitação
-            </button>
+            {isManager ? (
+              <button className="primary-button" onClick={() => setShowImportForm(true)} type="button">
+                <span>↥</span> Importar planilha
+              </button>
+            ) : (
+              <button className="primary-button" onClick={() => setShowRequest(true)} type="button">
+                <span>＋</span> Fazer solicitação
+              </button>
+            )}
           </div>
 
           {authError ? <div className="integration-banner" role="status">{authError}</div> : null}
@@ -410,6 +464,7 @@ export default function Home() {
 
       {showRequest ? <div className="modal-backdrop" role="presentation" onClick={() => setShowRequest(false)}><form className="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-title" onClick={(event) => event.stopPropagation()} onSubmit={handleCreateRequest}><button className="modal-close" onClick={() => setShowRequest(false)} aria-label="Fechar" type="button">×</button><p className="eyebrow">NOVA SOLICITAÇÃO</p><h2 id="request-title">O que a cozinha precisa?</h2><p className="modal-copy">Selecione uma embalagem e informe a quantidade desejada.</p><label>Produto<select autoFocus onChange={(event) => setSelectedProductId(event.target.value)} value={selectedProductId}><option value="">Selecione um produto</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>)}</select></label><div className="modal-product"><span className="product-thumb">▥</span><div><strong>{products.find((product) => product.id === selectedProductId)?.name ?? "Nenhum produto selecionado"}</strong><span>{products.length ? "Disponível no catálogo" : "Cadastre produtos para começar"}</span></div><input className="quantity-input" aria-label="Quantidade" min="1" onChange={(event) => setRequestedUnits(event.target.value)} placeholder="0" type="number" value={requestedUnits} /></div><label>Observação<textarea onChange={(event) => setRequestNotes(event.target.value)} placeholder="Opcional" value={requestNotes} /></label>{requestFormError ? <p className="auth-error" role="alert">{requestFormError}</p> : null}<button className="primary-button full-width" disabled={isSubmittingRequest} type="submit">{isSubmittingRequest ? "Enviando..." : "Enviar solicitação"} <span>→</span></button></form></div> : null}
       {showProductForm ? <div className="modal-backdrop" role="presentation" onClick={() => setShowProductForm(false)}><form className="request-modal" role="dialog" aria-modal="true" aria-labelledby="product-title" onClick={(event) => event.stopPropagation()} onSubmit={handleCreateProduct}><button className="modal-close" onClick={() => setShowProductForm(false)} aria-label="Fechar" type="button">×</button><p className="eyebrow">CATÁLOGO</p><h2 id="product-title">Adicionar embalagem</h2><p className="modal-copy">Cadastre um produto para que a cozinha possa solicitá-lo.</p><label>SKU<input autoFocus maxLength={80} onChange={(event) => setProductSku(event.target.value)} placeholder="EMB-001" required value={productSku} /></label><label>Nome do produto<input maxLength={160} onChange={(event) => setProductName(event.target.value)} placeholder="Marmita 750 ml" required value={productName} /></label>{productFormError ? <p className="auth-error" role="alert">{productFormError}</p> : null}<button className="primary-button full-width" disabled={isSubmittingProduct} type="submit">{isSubmittingProduct ? "Salvando..." : "Salvar produto"} <span>→</span></button></form></div> : null}
+      {showImportForm ? <ProductImportModal existingSkus={products.map((product) => product.sku)} onClose={() => setShowImportForm(false)} onImport={handleImportProducts} /> : null}
       {selectedRequisition ? <DecisionModal requisition={selectedRequisition} products={products} onClose={() => setSelectedRequisition(null)} onSaved={handleDecisionSaved} /> : null}
     </main>
   );

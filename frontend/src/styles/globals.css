@@ -33,6 +33,29 @@ button { cursor: pointer; }
 .request-modal select:focus, .request-modal textarea:focus { border-color: #6db38d; box-shadow: 0 0 0 3px #d8eee1; }
 .request-modal textarea { min-height: 70px; resize: vertical; }
 .request-modal .auth-error { margin: 12px 0; }
+.import-modal { max-height: 90vh; max-width: 560px; overflow-y: auto; }
+.file-picker { cursor: pointer; }
+.file-picker input { display: none !important; }
+.file-picker span { background: #f8fbf8; border: 1px dashed #9fc9ae; border-radius: 8px; color: #55766a; display: block; font-size: 11px; font-weight: 400; margin-top: 8px; padding: 14px; }
+.file-picker span:hover { background: #f0f8f3; border-color: #6db38d; }
+.import-help { background: #f6faf7; border: 1px solid #e4efe7; border-radius: 8px; display: grid; gap: 4px; margin-top: 12px; padding: 10px 12px; }
+.import-help strong { color: #55766a; font-size: 10px; }
+.import-help span, .import-status { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.import-status { margin: 14px 0 0; }
+.import-preview { border: 1px solid #e7eee8; border-radius: 9px; margin-top: 14px; overflow: hidden; }
+.import-summary { align-items: center; background: #fafcf9; display: flex; justify-content: space-between; padding: 11px 12px; }
+.import-summary strong { font-size: 11px; }
+.import-summary span { color: var(--muted); font-size: 9px; }
+.import-list-row { align-items: center; border-top: 1px solid #f0f3f0; display: flex; justify-content: space-between; padding: 9px 12px; }
+.import-list-row strong { font-size: 10px; }
+.import-list-row span, .import-more { color: var(--muted); font-size: 9px; }
+.import-more { display: block; padding: 8px 12px; }
+.import-errors, .import-result { border-radius: 8px; display: grid; gap: 4px; font-size: 9px; line-height: 1.4; margin-top: 12px; padding: 10px 12px; }
+.import-errors { background: #fff8ec; border: 1px solid #f2dfbb; color: #9b6c2d; }
+.import-result { background: #edf8f1; border: 1px solid #cfe9d8; color: #367457; }
+.import-errors strong, .import-result strong { font-size: 10px; }
+.import-actions { align-items: center; display: flex; gap: 12px; margin-top: 18px; }
+.import-cancel { flex: 0 0 auto; padding: 10px 4px; }
 .primary-button:disabled { cursor: wait; opacity: .65; }
 .auth-shell { align-items: center; background: radial-gradient(circle at 15% 0%, #e5f3eb 0, transparent 40%), var(--canvas); display: flex; justify-content: center; min-height: 100vh; padding: 24px; }
 .auth-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 60px #18302814; max-width: 420px; padding: 38px; width: 100%; }
