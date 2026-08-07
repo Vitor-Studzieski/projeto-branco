@@ -3,19 +3,26 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 let browserClient: SupabaseClient | undefined;
 
-function getPublicEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} não está configurada no frontend.`);
+function getPublicEnv() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!url) {
+    throw new Error("NEXT_PUBLIC_SUPABASE_URL não está configurada no frontend.");
   }
-  return value;
+  if (!publishableKey) {
+    throw new Error("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY não está configurada no frontend.");
+  }
+
+  return { url, publishableKey };
 }
 
 export function createClient(): SupabaseClient {
   if (!browserClient) {
+    const { url, publishableKey } = getPublicEnv();
     browserClient = createBrowserClient(
-      getPublicEnv("NEXT_PUBLIC_SUPABASE_URL"),
-      getPublicEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
+      url,
+      publishableKey,
     );
   }
 
